@@ -1,0 +1,12 @@
+variables:
+  DEBIAN_FRONTEND: noninteractive
+  
+image: ubuntu:latest
+
+build:
+  stage: build
+  before_script:
+    - apt update
+    - apt -y install build-essential cmake 
+  script:
+    - mkdir build && cd build && cmake .. && make
