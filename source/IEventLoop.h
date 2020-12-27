@@ -44,7 +44,7 @@ namespace bswi::event {
 class IEventLoop {
 public:
     explicit IEventLoop(const std::string &name, std::size_t poll_usec, bool ownThread = true)
-        : m_name(name), m_pollInterval(poll_usec), m_ownThread(ownThread){};
+        : m_pollInterval(poll_usec), m_name(name), m_ownThread(ownThread){};
 
     bool isRunning()
     {

@@ -2,7 +2,6 @@ project(BSWInfra)
 
 set(LIB_SRC
 		Application.cpp
-        UnixPath.cpp
         KeyFile.cpp
 		Logger.cpp)
 

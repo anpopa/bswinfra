@@ -43,13 +43,11 @@
 #include "PathEvent.h"
 #include "Pollable.h"
 #include "Timer.h"
-#include "UnixPath.h"
 #include "UserEvent.h"
 
 using namespace bswi::kf;
 using namespace bswi::log;
 using namespace bswi::event;
-using namespace bswi::path;
 
 namespace bswi::app {
 

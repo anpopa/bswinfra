@@ -38,6 +38,7 @@
 #include <getopt.h>
 #include <iostream>
 #include <memory.h>
+#include <filesystem>
 
 using namespace std;
 using namespace bswi::app;
@@ -109,13 +110,13 @@ auto main(int argc, char **argv) -> int
     pathEvent->addWatch("/tmp/test.txt", IPathEvent::Events::Modify);
 
     shared_ptr<UserEvent> event = make_shared<UserEvent>("UserEvent", [msg, asyncQueue]() {
-        UnixPath demoFile("/tmp/demo1.txt");
+        filesystem::path demoFile("/tmp/demo1.txt");
 
         logInfo() << "User event triggered " << msg;
         asyncQueue->push(msg);
 
-        if (demoFile.pathExist() != 0) {
-            demoFile.removeRecursive();
+        if (filesystem::exists(demoFile)) {
+            filesystem::remove(demoFile);
         }
 
         return true;
