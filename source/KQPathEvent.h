@@ -55,7 +55,8 @@ public:
 
 private:
     static const size_t m_max_events = 1024;
-    struct kevent m_events[m_max_events]{};
+    struct kevent m_events[m_max_events] {
+    };
     std::mutex m_watchesMutex;
     std::map<std::string, int> m_watches;
     unsigned m_flags;

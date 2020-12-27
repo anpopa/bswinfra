@@ -57,12 +57,12 @@ public:
     {
         m_mainEventLoop->addSource(std::move(source), priority);
     }
-    
+
     auto remEventSource(const std::string &sourceName) -> int
     {
         return m_mainEventLoop->removeSource(sourceName);
     }
-    
+
     void run()
     {
         if (m_running) {
@@ -84,4 +84,3 @@ private:
 };
 
 }  // namespace bswi::app
-
