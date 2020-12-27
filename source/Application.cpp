@@ -42,37 +42,14 @@ namespace bswi::app {
 
 Application *Application::instance = nullptr;
 
-Application::Application(const string &name, const string &description)
+Application::Application(const string &name, const string &description) :
+    IApplication(name, description)
 {
     if (Application::instance != nullptr) {
         throw bswi::except::SingleInstance();
     }
 
-    Logger::getInstance()->registerApplication(name, description);
-    m_mainEventLoop = new EventLoop(name, 1000, false);
-
     instance = this;
-}
-
-void Application::addEventSource(shared_ptr<IEventSource> source, IEventSource::Priority priority)
-{
-    m_mainEventLoop->addSource(std::move(source), priority);
-}
-
-auto Application::remEventSource(const string &sourceName) -> int
-{
-    return m_mainEventLoop->removeSource(sourceName);
-}
-
-void Application::run()
-{
-    if (m_running) {
-        return;
-    }
-
-    m_running = true;
-    m_mainEventLoop->start();
-    m_running = false;
 }
 
 }  // namespace bswi::app

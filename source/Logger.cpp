@@ -53,19 +53,19 @@ void printConsole(Logger::Message::Type type, const string &appId, const string 
         level = "Verbose";
         break;
     case Logger::Message::Type::Debug:
-        level = "Debug";
+        level = "Debug  ";
         break;
     case Logger::Message::Type::Info:
-        level = "Info";
+        level = "Info   ";
         break;
     case Logger::Message::Type::Warn:
         level = "Warning";
         break;
     case Logger::Message::Type::Error:
-        level = "Error";
+        level = "Error  ";
         break;
     case Logger::Message::Type::Fatal:
-        level = "Fatal";
+        level = "Fatal  ";
         break;
     }
 

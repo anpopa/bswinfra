@@ -36,6 +36,8 @@
 #include <cstdlib>
 #include <string>
 
+#include "IApplication.h"
+
 #include "AsyncQueue.h"
 #include "EventLoop.h"
 #include "KeyFile.h"
@@ -51,7 +53,7 @@ using namespace bswi::event;
 
 namespace bswi::app {
 
-class Application {
+class Application : public IApplication {
 public:
     explicit Application(const std::string &name, const std::string &description);
 
@@ -61,20 +63,12 @@ public:
                                      instance;
     }
 
-    void addEventSource(std::shared_ptr<IEventSource> source,
-                        IEventSource::Priority priority = IEventSource::Priority::Normal);
-    auto remEventSource(const std::string &sourceName) -> int;
-    void run();
-
 public:
     Application(Application const &) = delete;
     void operator=(Application const &) = delete;
-    ~Application() = delete;
 
 private:
     static Application *instance;
-    EventLoop *m_mainEventLoop = nullptr;
-    std::atomic<bool> m_running = false;
 };
 
 }  // namespace bswi::app
