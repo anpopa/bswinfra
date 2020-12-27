@@ -66,7 +66,7 @@ UnixPath::UnixPath()
 
 auto UnixPath::pathExist() -> int
 {
-    struct stat s = {0};
+    struct stat s{};
 
     if (stat(m_stream.str().c_str(), &s) < 0) {
         return -errno;
@@ -77,16 +77,20 @@ auto UnixPath::pathExist() -> int
 
 auto UnixPath::pathExistIsDir() -> int
 {
-    struct stat s = {0};
+    struct stat s{};
 
-    if (stat(m_stream.str().c_str(), &s) < 0) {
+    if (lstat(m_stream.str().c_str(), &s) < 0) {
         return -errno;
     }
     if (S_ISDIR(s.st_mode)) {
         return 0;
     }
-
-    return 1;
+    if (S_ISREG(s.st_mode)) {
+        return 1;
+    }
+    if (S_ISLNK(s.st_mode)) {
+        return 2;
+    }
 
     return -1;
 }
@@ -135,7 +139,7 @@ auto UnixPath::removeRecursive() -> int
 
 auto UnixPath::removeRecursive(const char *path_name) -> int
 {
-    struct stat stats = {0};
+    struct stat stats{};
     struct dirent *dent = nullptr;
     int status = 0;
     DIR *dir = nullptr;
@@ -225,7 +229,7 @@ auto UnixPath::calculateSize() -> uint64_t
 
 auto UnixPath::calculateSize(const char *path_name, int *error) -> uint64_t
 {
-    struct stat stats = {0};
+    struct stat stats{};
     struct dirent *dent = nullptr;
     DIR *dir = nullptr;
     uint64_t total = 4096;

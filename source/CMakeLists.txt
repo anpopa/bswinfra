@@ -1,4 +1,5 @@
-set(LIB_NAME ro.fxdata.bswinfra)
+project(BSWInfra)
+
 set(LIB_SRC
 		Application.cpp
         UnixPath.cpp
@@ -23,6 +24,10 @@ else()
 		${LIB_SRC})
 endif()
 
-add_library(${LIB_NAME} SHARED ${LIB_SRC})
+find_package          (PkgConfig REQUIRED)
+find_package		  (Threads REQUIRED)
+set                   (LIBS ${LIBS} pthread)
 
-install(TARGETS ${LIB_NAME} LIBRARY DESTINATION lib)
+add_library(${PROJECT_NAME} STATIC ${LIB_SRC})
+target_link_libraries(${PROJECT_NAME} PUBLIC ${LIBS})
+target_include_directories(${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
