@@ -39,12 +39,20 @@ namespace bswi::event {
 
 class KQPollable : public IPollable {
 public:
-    explicit KQPollable(const std::string &name,
-                        const std::function<bool()> &callback,
-                        int fd,
-                        int events,
-                        Priority priority = Priority::Normal);
-    ~KQPollable();
+    KQPollable(const std::string &name,
+               const std::function<bool()> &callback,
+               int fd,
+               int events,
+               Priority priority = Priority::Normal);
+
+    KQPollable(const std::string &name) : IPollable(name)
+    {
+    }
+
+    void lateSetup(const std::function<bool()> &callback,
+                    int fd,
+                    int events,
+                    Priority priority = Priority::Normal) final;
 
 private:
     KEventDescriptor m_keventDescriptor = {};

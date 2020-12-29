@@ -47,11 +47,18 @@ public:
         Wakeup = 0x00000008
     } Events;
 
-    explicit IPollable(const std::string &name,
-                       const std::function<bool()> &callback,
-                       int fd,
-                       int events,
-                       Priority priority = Priority::Normal)
+    IPollable(const std::string &name)
+    {
+        m_name = name;
+        m_prepare = []() { return true; };
+        m_check = []() { return true; };
+    }
+
+    IPollable(const std::string &name,
+              const std::function<bool()> &callback,
+              int fd,
+              int events,
+              Priority priority = Priority::Normal)
     {
         m_name = name;
         m_fd = fd;
@@ -61,6 +68,11 @@ public:
         m_prepare = []() { return true; };
         m_check = []() { return true; };
     }
+
+    virtual void lateSetup(const std::function<bool()> &callback,
+                            int fd,
+                            int events,
+                            Priority priority = Priority::Normal) = 0;
 
     void setPrepare(std::function<bool()> callback)
     {
@@ -76,6 +88,9 @@ public:
     {
         m_finalize = callback;
     }
+
+public:
+    IPollable(void) = delete;
 
 protected:
     int m_fd;

@@ -73,4 +73,28 @@ KQPollable::KQPollable(const string &name,
     m_descriptor = &m_keventDescriptor;
 }
 
+void KQPollable::lateSetup(const std::function<bool()> &callback,
+                            int fd,
+                            int events,
+                            Priority priority)
+{
+    m_fd = fd;
+    m_events = events;
+    m_priority = priority;
+    m_dispatch = callback;
+
+    m_keventDescriptor.fd = m_fd;
+    m_keventDescriptor.kq = -1;
+
+    EV_SET(&m_keventDescriptor.ev,
+           m_keventDescriptor.fd,
+           pollableEventsToKqEvents(m_events),
+           0,
+           0,
+           0,
+           nullptr);
+
+    m_descriptor = &m_keventDescriptor;
+}
+
 }  // namespace bswi::event
