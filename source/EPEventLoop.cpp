@@ -113,6 +113,8 @@ static void event_worker(void *event_loop)
             (void)epoll_ctl(eventLoop->getEpollFD(), EPOLL_CTL_DEL, events[i].data.fd, nullptr);
         }
 
+        std::vector<std::shared_ptr<IEventSource>> eventsToRemove;
+
         for (auto &source : eventLoop->getHighPriorityQueue()) {
             if (source->isPolled()) {
                 if (source->isReady()) {
@@ -121,10 +123,10 @@ static void event_worker(void *event_loop)
 
                 if (source->isReady()) {
                     if (!source->dispatch()) {
-                        eventLoop->removeSource(source);
+                        eventsToRemove.emplace_back(source);
                     }
                 } else {
-                    eventLoop->removeSource(source);
+                    eventsToRemove.emplace_back(source);
                 }
             }
         }
@@ -137,13 +139,19 @@ static void event_worker(void *event_loop)
 
                 if (source->isReady()) {
                     if (!source->dispatch()) {
-                        eventLoop->removeSource(source);
+                        eventsToRemove.emplace_back(source);
                     }
                 } else {
-                    eventLoop->removeSource(source);
+                    eventsToRemove.emplace_back(source);
                 }
             }
         }
+
+        // Remove all events marked to be cleaned
+        for (auto &victim : eventsToRemove) {
+            eventLoop->removeSource(victim);
+        }
+        eventsToRemove.clear();
     } while (true);
 
     eventLoop->setRunning(false);

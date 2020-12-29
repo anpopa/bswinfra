@@ -61,6 +61,7 @@ KQPollable::KQPollable(const string &name,
 {
     m_keventDescriptor.fd = m_fd;
     m_keventDescriptor.kq = -1;
+    m_keventDescriptor.enable = true;
 
     EV_SET(&m_keventDescriptor.ev,
            m_keventDescriptor.fd,
@@ -85,6 +86,7 @@ void KQPollable::lateSetup(const std::function<bool()> &callback,
 
     m_keventDescriptor.fd = m_fd;
     m_keventDescriptor.kq = -1;
+    m_keventDescriptor.enable = true;
 
     EV_SET(&m_keventDescriptor.ev,
            m_keventDescriptor.fd,
