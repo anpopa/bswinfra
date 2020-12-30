@@ -51,9 +51,9 @@ public:
         auto eventCallback = [this, callback]() {
             bool status = true;
 
-            std::scoped_lock lk(m_mutex);
             while (status && !m_queue.empty()) {
                 status = callback(m_queue.front());
+                std::scoped_lock lk(m_mutex);
                 m_queue.pop();
             }
 

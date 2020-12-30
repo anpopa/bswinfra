@@ -62,8 +62,8 @@ public:
                 int i = 1;
 
                 do {
-                    std::scoped_lock lk(m_mutex);
                     status = callback(m_queue.front());
+                    std::scoped_lock lk(m_mutex);
                     m_queue.pop();
                 } while ((i++ < exp_cnt) && status);
             }
