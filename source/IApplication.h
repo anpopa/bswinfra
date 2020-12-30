@@ -49,7 +49,7 @@ public:
     explicit IApplication(const std::string &name, const std::string &description)
     {
         Logger::getInstance()->registerApplication(name, description);
-        m_mainEventLoop = new EventLoop(name, 1000, false);
+        m_mainEventLoop = std::make_unique<EventLoop>(name, 1000, false);
     }
 
     void addEventSource(std::shared_ptr<IEventSource> source,
@@ -74,12 +74,19 @@ public:
         m_running = false;
     }
 
+    void stop()
+    {
+        if (m_running) {
+            m_mainEventLoop.reset();
+        }
+    }
+
 public:
     IApplication(IApplication const &) = delete;
     void operator=(IApplication const &) = delete;
 
 private:
-    EventLoop *m_mainEventLoop = nullptr;
+    std::unique_ptr<EventLoop> m_mainEventLoop = nullptr;
     std::atomic<bool> m_running = false;
 };
 
