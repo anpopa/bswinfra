@@ -63,7 +63,7 @@ public:
         return m_mainEventLoop->removeSource(sourceName);
     }
 
-    void run()
+    virtual void run()
     {
         if (m_running) {
             return;
@@ -74,18 +74,13 @@ public:
         m_running = false;
     }
 
-    void stop()
-    {
-        if (m_running) {
-            m_mainEventLoop.reset();
-        }
-    }
+    virtual void stop() = 0;
 
 public:
     IApplication(IApplication const &) = delete;
     void operator=(IApplication const &) = delete;
 
-private:
+protected:
     std::unique_ptr<EventLoop> m_mainEventLoop = nullptr;
     std::atomic<bool> m_running = false;
 };

@@ -62,6 +62,13 @@ public:
         return instance == nullptr ? instance = new Application(getenv("_"), "BSWI Application") :
                                      instance;
     }
+    
+    void stop() final
+    {
+        if (m_running) {
+            m_mainEventLoop.reset();
+        }
+    }
 
 public:
     Application(Application const &) = delete;
