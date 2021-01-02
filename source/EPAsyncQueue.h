@@ -101,11 +101,11 @@ public:
     {
         std::scoped_lock lk(m_mutex);
         m_queue.push(val);
-        return trigger();
+        return eventTrigger();
     }
 
 private:
-    int trigger()
+    int eventTrigger()
     {
         IEventSource::trigger();
 
