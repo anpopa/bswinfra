@@ -49,8 +49,6 @@ public:
         m_prepare = []() { return true; };
         m_check = []() { return true; };
     }
-
-    virtual auto userTrigger() -> int = 0;
 };
 
 }  // namespace bswi::event

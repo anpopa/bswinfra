@@ -70,8 +70,21 @@ EPUserEvent::EPUserEvent(const string &name, const function<bool()> &callback, P
         }
     };
 
+    auto userTrigger = [this]() {
+      const uint64_t cnt = 1;
+      ssize_t len;
+
+      len = write(m_epollDescriptor.fd, &cnt, sizeof(cnt));
+      if (len != static_cast<ssize_t>(sizeof(cnt))) {
+          return false;
+      }
+
+      return true;
+    };
+
     m_dispatch = eventCallback;
     m_finalize = finalizeCallback;
+    m_trigger = userTrigger;
 
     if ((m_epollDescriptor.fd = eventfd(0, 0)) < 0) {
         throw bswi::except::CreateDescriptor();
@@ -87,21 +100,6 @@ EPUserEvent::~EPUserEvent()
     if (m_epollDescriptor.fd > 0) {
         close(m_epollDescriptor.fd);
     }
-}
-
-auto EPUserEvent::userTrigger() -> int
-{
-    IEventSource::trigger();
-
-    const uint64_t cnt = 1;
-    ssize_t len;
-
-    len = write(m_epollDescriptor.fd, &cnt, sizeof(cnt));
-    if (len != static_cast<ssize_t>(sizeof(cnt))) {
-        return -1;
-    }
-
-    return 0;
 }
 
 }  // namespace bswi::event

@@ -51,7 +51,7 @@ public:
         m_check = []() { return true; };
     }
 
-    virtual auto push(const T &val) -> int = 0;
+    virtual auto push(const T &val) -> bool = 0;
 };
 
 }  // namespace bswi::event

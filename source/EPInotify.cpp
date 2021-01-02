@@ -292,7 +292,6 @@ auto EPInotify::remWatch(const string &path) -> int
     int status = -1;
 
     std::scoped_lock lk(m_watchesMutex);
-
     auto search = m_watches.find(path);
     if (search != m_watches.end()) {
         status = inotify_rm_watch(m_epollDescriptor.fd, search->second);

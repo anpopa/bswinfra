@@ -124,8 +124,7 @@ auto main(int argc, char **argv) -> int
 
     shared_ptr<Timer> timer = make_shared<Timer>("TimerExample", [msg, event]() {
         logInfo() << "Timer ticked " << msg;
-        event->trigger();
-        return true;
+        return event->trigger();
     });
 
     timer->start(3000000, true);

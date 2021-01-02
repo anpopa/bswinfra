@@ -67,8 +67,21 @@ public:
             }
         };
 
+        auto eventTrigger = [this]() {
+            int status = -1;
+
+          if (m_keventDescriptor.kq != -1) {
+              m_keventDescriptor.ev.flags = EV_ADD;
+              m_keventDescriptor.ev.fflags = NOTE_TRIGGER;
+              status = kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
+          }
+          return (status >= 0);
+        };
+
         IEventSource::m_dispatch = eventCallback;
         IEventSource::m_finalize = finalizeCallback;
+        IEventSource::m_trigger = eventTrigger;
+
         m_keventDescriptor.kq = -1;
         m_keventDescriptor.fd = reinterpret_cast<uintptr_t>(this);
         m_keventDescriptor.enable = true;
@@ -79,24 +92,21 @@ public:
         IEventSource::m_descriptor = &m_keventDescriptor;
     }
 
-    auto push(const T &val) -> int final
+    auto push(const T &val) -> bool final
     {
         std::scoped_lock lk(m_mutex);
         m_queue.push(val);
-        return eventTrigger();
+        return IEventSource::trigger();
     }
 
 private:
     int eventTrigger()
     {
-        IEventSource::trigger();
-
         if (m_keventDescriptor.kq != -1) {
             m_keventDescriptor.ev.flags = EV_ADD;
             m_keventDescriptor.ev.fflags = NOTE_TRIGGER;
             return kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
         }
-
         return -1;
     }
 

@@ -42,16 +42,16 @@ auto pollableEventsToEpollEvents(int events) -> int
     int epollEvents = 0;
 
     if ((events & IPollable::Events::Level) == IPollable::Events::Level) {
-        epollEvents |= EPOLLIN;
+        epollEvents |= static_cast<int>(EPOLLIN);
     }
     if ((events & IPollable::Events::Edge) == IPollable::Events::Edge) {
-        epollEvents |= (int)EPOLLET;
+        epollEvents |= static_cast<int>(EPOLLET);
     }
     if ((events & IPollable::Events::OneShot) == IPollable::Events::OneShot) {
-        epollEvents |= EPOLLONESHOT;
+        epollEvents |= static_cast<int>(EPOLLONESHOT);
     }
     if ((events & IPollable::Events::Wakeup) == IPollable::Events::Wakeup) {
-        epollEvents |= EPOLLWAKEUP;
+        epollEvents |= static_cast<int>(EPOLLWAKEUP);
     }
 
     return epollEvents;

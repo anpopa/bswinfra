@@ -44,8 +44,6 @@ public:
                          Priority priority = Priority::Normal);
     ~EPUserEvent();
 
-    auto userTrigger() -> int final;
-
 private:
     EPollDescriptor m_epollDescriptor = {};
 };

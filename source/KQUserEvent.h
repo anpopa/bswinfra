@@ -42,9 +42,6 @@ public:
     explicit KQUserEvent(const std::string &name,
                          const std::function<bool()> &callback,
                          Priority priority = Priority::Normal);
-
-    auto userTrigger() -> int final;
-
 private:
     KEventDescriptor m_keventDescriptor = {};
 };

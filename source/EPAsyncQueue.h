@@ -78,8 +78,21 @@ public:
             }
         };
 
+        auto eventTrigger = [this]() {
+          const uint64_t cnt = 1;
+          ssize_t len;
+
+          len = write(m_epollDescriptor.fd, &cnt, sizeof(cnt));
+          if (len != static_cast<ssize_t>(sizeof(cnt))) {
+              return false;
+          }
+
+          return true;
+        };
+
         IEventSource::m_dispatch = eventCallback;
         IEventSource::m_finalize = finalizeCallback;
+        IEventSource::m_trigger = eventTrigger;
 
         if ((m_epollDescriptor.fd = eventfd(0, 0)) < 0) {
             throw bswi::except::CreateDescriptor();
@@ -97,27 +110,11 @@ public:
         }
     }
 
-    auto push(const T &val) -> int final
+    auto push(const T &val) -> bool final
     {
         std::scoped_lock lk(m_mutex);
         m_queue.push(val);
-        return eventTrigger();
-    }
-
-private:
-    int eventTrigger()
-    {
-        IEventSource::trigger();
-
-        const uint64_t cnt = 1;
-        ssize_t len;
-
-        len = write(m_epollDescriptor.fd, &cnt, sizeof(cnt));
-        if (len != static_cast<ssize_t>(sizeof(cnt))) {
-            return -1;
-        }
-
-        return 0;
+        return IEventSource::trigger();
     }
 
 private:

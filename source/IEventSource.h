@@ -83,7 +83,7 @@ public:
         return m_polled;
     }
 
-    virtual bool prepare()
+    bool prepare()
     {
         if (m_prepare != nullptr) {
             return m_prepare();
@@ -91,7 +91,7 @@ public:
         return true;
     }
 
-    virtual bool check()
+    bool check()
     {
         if (m_check != nullptr) {
             return m_check();
@@ -99,7 +99,7 @@ public:
         return true;
     }
 
-    virtual bool dispatch()
+    bool dispatch()
     {
         if (m_dispatch != nullptr) {
             return m_dispatch();
@@ -107,18 +107,19 @@ public:
         return false;
     }
 
-    virtual void finalize()
+    void finalize()
     {
         if (m_finalize != nullptr) {
             m_finalize();
         }
     }
 
-    virtual void trigger()
+    bool trigger()
     {
         if (m_trigger != nullptr) {
-            m_trigger();
+            return m_trigger();
         }
+        return false;
     }
 
 protected:
@@ -133,7 +134,7 @@ protected:
     std::function<bool()> m_check = nullptr;     // Called after events sources are polled
     std::function<bool()> m_dispatch = nullptr;  // Called to dispatch the event source
     std::function<void()> m_finalize = nullptr;  // Called after event source is destroyed
-    std::function<void()> m_trigger = nullptr;   // Use to trigger event source explicitly
+    std::function<bool()> m_trigger = nullptr;   // Use to trigger event source explicitly
 };
 
 }  // namespace bswi::event
