@@ -50,7 +50,7 @@ public:
         m_check = []() { return true; };
     }
 
-    virtual auto trigger() -> int = 0;
+    virtual auto userTrigger() -> int = 0;
 };
 
 }  // namespace bswi::event

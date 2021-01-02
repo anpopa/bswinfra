@@ -5,6 +5,7 @@
 
 # Build directory
 build/
+cmake-build-debug/
 
 # Node artifact files
 node_modules/

@@ -32,10 +32,6 @@
 
 #include "EPPollable.h"
 
-#include <unistd.h>
-
-#include <cstdlib>
-
 using std::function;
 using std::string;
 
@@ -49,7 +45,7 @@ auto pollableEventsToEpollEvents(int events) -> int
         epollEvents |= EPOLLIN;
     }
     if ((events & IPollable::Events::Edge) == IPollable::Events::Edge) {
-        epollEvents |= EPOLLET;
+        epollEvents |= (int)EPOLLET;
     }
     if ((events & IPollable::Events::OneShot) == IPollable::Events::OneShot) {
         epollEvents |= EPOLLONESHOT;
@@ -79,10 +75,7 @@ void EPPollable::lateSetup(const std::function<bool()> &callback,
                             int events,
                             Priority priority)
 {
-    m_fd = fd;
-    m_events = events;
-    m_priority = priority;
-    m_dispatch = callback;
+    IPollable::lateSetup(callback, fd, events, priority);
 
     m_epollDescriptor.fd = m_fd;
     m_epollDescriptor.ev.data.fd = m_epollDescriptor.fd;

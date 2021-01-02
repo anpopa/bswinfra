@@ -79,10 +79,7 @@ void KQPollable::lateSetup(const std::function<bool()> &callback,
                             int events,
                             Priority priority)
 {
-    m_fd = fd;
-    m_events = events;
-    m_priority = priority;
-    m_dispatch = callback;
+    IPollable::lateSetup(callback, fd, events, priority);
 
     m_keventDescriptor.fd = m_fd;
     m_keventDescriptor.kq = -1;

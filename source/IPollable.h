@@ -40,18 +40,16 @@ namespace bswi::event {
 
 class IPollable : public IEventSource {
 public:
-    typedef enum _Events {
+    typedef enum Events {
         Level = 0x00000001,
         Edge = 0x00000002,
         OneShot = 0x00000004,
         Wakeup = 0x00000008
     } Events;
 
-    IPollable(const std::string &name)
+    explicit IPollable(const std::string &name)
     {
         m_name = name;
-        m_prepare = []() { return true; };
-        m_check = []() { return true; };
     }
 
     IPollable(const std::string &name,
@@ -72,29 +70,37 @@ public:
     virtual void lateSetup(const std::function<bool()> &callback,
                             int fd,
                             int events,
-                            Priority priority = Priority::Normal) = 0;
+                            Priority priority)
+    {
+        m_fd = fd;
+        m_events = events;
+        m_priority = priority;
+        m_dispatch = callback;
+        m_prepare = []() { return true; };
+        m_check = []() { return true; };
+    }
 
-    void setPrepare(std::function<bool()> callback)
+    [[maybe_unused]] void setPrepare(std::function<bool()> &callback)
     {
         m_prepare = callback;
     }
 
-    void setCheck(std::function<bool()> callback)
+    [[maybe_unused]] void setCheck(std::function<bool()> &callback)
     {
         m_check = callback;
     }
 
-    void setFinalize(std::function<void()> callback)
+    [[maybe_unused]] void setFinalize(std::function<void()> &callback)
     {
         m_finalize = callback;
     }
 
 public:
-    IPollable(void) = delete;
+    IPollable() = delete;
 
 protected:
-    int m_fd;
-    int m_events;
+    int m_fd{};
+    int m_events{};
 };
 
 }  // namespace bswi::event

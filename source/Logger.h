@@ -72,7 +72,7 @@ public:
             return operator<<(const_cast<const char *>(val));
         }
 
-        void print(void);
+        void print();
 
     private:
         const Type m_type{Type::Info};

@@ -89,8 +89,10 @@ EPUserEvent::~EPUserEvent()
     }
 }
 
-auto EPUserEvent::trigger() -> int
+auto EPUserEvent::userTrigger() -> int
 {
+    IEventSource::trigger();
+
     const uint64_t cnt = 1;
     ssize_t len;
 

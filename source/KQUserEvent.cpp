@@ -58,17 +58,17 @@ KQUserEvent::KQUserEvent(const string &name, const function<bool()> &callback, P
     m_descriptor = &m_keventDescriptor;
 }
 
-auto KQUserEvent::trigger() -> int
+auto KQUserEvent::userTrigger() -> int
 {
-    int status = -1;
+    IEventSource::trigger();
 
     if (m_keventDescriptor.kq != -1) {
         m_keventDescriptor.ev.flags = EV_ADD;
         m_keventDescriptor.ev.fflags = NOTE_TRIGGER;
-        status = kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
+        return kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
     }
 
-    return status;
+    return -1;
 }
 
 }  // namespace bswi::event

@@ -89,15 +89,15 @@ public:
 private:
     int trigger()
     {
-        int status = -1;
+        IEventSource::trigger();
 
         if (m_keventDescriptor.kq != -1) {
             m_keventDescriptor.ev.flags = EV_ADD;
             m_keventDescriptor.ev.fflags = NOTE_TRIGGER;
-            status = kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
+            return kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
         }
 
-        return status;
+        return 0;
     }
 
 private:

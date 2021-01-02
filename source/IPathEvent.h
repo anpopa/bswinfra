@@ -40,7 +40,7 @@ namespace bswi::event {
 
 class IPathEvent : public IEventSource {
 public:
-    typedef struct _Events {
+    typedef struct Events {
         static const unsigned Access = 0x00000001;
         static const unsigned Attrib = 0x00000002;
         static const unsigned Close = 0x00000004;
@@ -62,14 +62,14 @@ public:
         static const unsigned Open = 0x00040000;
     } Events;
 
-    typedef struct _Flags {
+    typedef struct Flags {
         static const unsigned NonBlock = 0x00000001;
         static const unsigned CloseExec = 0x00000002;
     } Flags;
 
     explicit IPathEvent(
         const std::string &name,
-        const std::function<bool(const std::string &path, unsigned eventMask)> & /* callback */,
+        const std::function<bool(const std::string &path, unsigned)> & /* callback */,
         unsigned /* flags */,
         Priority priority = Priority::Normal)
     {

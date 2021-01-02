@@ -53,7 +53,7 @@ public:
     virtual auto start(uint64_t usec, bool repeat) -> int = 0;
     virtual auto stop() -> int = 0;
 
-    bool isArmed()
+    [[maybe_unused]] bool isArmed()
     {
         return m_armed;
     }

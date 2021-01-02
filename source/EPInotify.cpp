@@ -39,7 +39,6 @@
 #include <cerrno>
 #include <climits>
 #include <cstdlib>
-#include <cstring>
 
 #include "Logger.h"
 
@@ -197,7 +196,7 @@ auto PF2IF(unsigned flags) -> unsigned
     return inotifyFlags;
 }
 
-auto IF2PF(unsigned flags) -> unsigned
+[[maybe_unused]] auto IF2PF(unsigned flags) -> unsigned
 {
     unsigned pathFlags = 0;
 
@@ -212,7 +211,7 @@ auto IF2PF(unsigned flags) -> unsigned
 }
 
 EPInotify::EPInotify(const string &name,
-                     const function<bool(const string &path, unsigned eventMask)> &callback,
+                     const function<bool(const string &path, unsigned)> &callback,
                      unsigned flags,
                      Priority priority)
     : IPathEvent(name, callback, flags, priority)
@@ -221,8 +220,7 @@ EPInotify::EPInotify(const string &name,
         char buf[sizeof(struct inotify_event) + PATH_MAX]
             __attribute__((aligned(__alignof__(struct inotify_event))));
         const struct inotify_event *event;
-        bool status = false;
-        char *ptr = nullptr;
+        bool status = true;
         ssize_t sz;
 
         do {
@@ -232,16 +230,14 @@ EPInotify::EPInotify(const string &name,
             } else if (sz <= 0) {
                 break;  // no more events to read in noblock mode
             } else {
-                for (ptr = buf; ptr < buf + sz; ptr += sizeof(struct inotify_event) + event->len) {
+                for (char *ptr = buf; ptr < buf + sz; ptr += sizeof(struct inotify_event) + event->len) {
                     event = reinterpret_cast<const struct inotify_event *>(ptr);
-
                     for (auto &watch : m_watches) {
                         if ((watch.second == event->wd) && (event->mask != IN_IGNORED)) {
                             status = callback(watch.first, IE2PE(event->mask));
                         }
                     }
                 }
-                break;
             }
         } while (status);
 
@@ -258,7 +254,7 @@ EPInotify::EPInotify(const string &name,
     m_dispatch = eventCallback;
     m_finalize = finalizeCallback;
 
-    if ((m_epollDescriptor.fd = inotify_init1(PF2IF(flags))) < 0) {
+    if ((m_epollDescriptor.fd = inotify_init1((int)PF2IF(flags))) < 0) {
         throw bswi::except::CreateDescriptor();
     }
 
@@ -279,22 +275,16 @@ auto EPInotify::addWatch(const string &path, unsigned eventMask) -> int
     std::scoped_lock lk(m_watchesMutex);
 
     auto search = m_watches.find(path);
-    int fd = -1;
-
     if (search != m_watches.end()) {
-        fd = inotify_add_watch(m_epollDescriptor.fd, path.c_str(), PE2IE(eventMask));
-        search->second = fd;
+        search->second = inotify_add_watch(m_epollDescriptor.fd, path.c_str(), PE2IE(eventMask));
     }
 
-    fd = inotify_add_watch(m_epollDescriptor.fd, path.c_str(), PE2IE(eventMask));
-
-    if (fd < 0) {
+    if (inotify_add_watch(m_epollDescriptor.fd, path.c_str(), PE2IE(eventMask)) < 0) {
         return -1;
     }
+    m_watches.insert(pair<string, int>(path, search->second));
 
-    m_watches.insert(pair<string, int>(path, fd));
-
-    return fd;
+    return search->second;
 }
 
 auto EPInotify::remWatch(const string &path) -> int
@@ -309,7 +299,7 @@ auto EPInotify::remWatch(const string &path) -> int
         m_watches.erase(search->first);
     }
 
-    return -1;
+    return status;
 }
 
 }  // namespace bswi::event

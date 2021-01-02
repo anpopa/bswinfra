@@ -44,14 +44,14 @@ public:
                         int fd,
                         int events,
                         Priority priority = Priority::Normal);
-    EPPollable(const std::string &name) : IPollable(name)
+    explicit EPPollable(const std::string &name) : IPollable(name)
     {
     }
 
     void lateSetup(const std::function<bool()> &callback,
                     int fd,
                     int events,
-                    Priority priority = Priority::Normal) final;
+                    Priority priority) final;
 
 private:
     EPollDescriptor m_epollDescriptor = {};

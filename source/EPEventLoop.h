@@ -45,11 +45,11 @@ public:
     ~EPEventLoop();
 
     int addSource(std::shared_ptr<IEventSource> source,
-                  IEventSource::Priority priority = IEventSource::Priority::Normal) final;
+                  IEventSource::Priority priority) final;
 
     int removeSource(std::shared_ptr<IEventSource> source) final;
     int removeSource(const std::string &sourceName) final;
-    void triggerSource(const std::string &sourceName);
+    void triggerSource(const std::string &sourceName) final;
     void start() final;
     void stop() final;
 
@@ -64,7 +64,7 @@ public:
         return m_started;
     }
 
-    int getEpollFD()
+    [[nodiscard]] int getEpollFD() const
     {
         return m_epollFd;
     }

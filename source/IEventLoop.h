@@ -35,6 +35,7 @@
 #include <atomic>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "IEventSource.h"
@@ -43,8 +44,8 @@ namespace bswi::event {
 
 class IEventLoop {
 public:
-    explicit IEventLoop(const std::string &name, std::size_t poll_usec, bool ownThread = true)
-        : m_pollInterval(poll_usec), m_name(name), m_ownThread(ownThread){};
+    explicit IEventLoop(std::string name, std::size_t poll_usec, bool ownThread = true)
+        : m_pollInterval(poll_usec), m_name(std::move(name)), m_ownThread(ownThread){};
 
     bool isRunning()
     {
@@ -56,13 +57,13 @@ public:
         m_running = state;
     }
 
-    bool ownThread()
+    [[nodiscard]] bool ownThread() const
     {
         return m_ownThread;
     }
 
     virtual int addSource(std::shared_ptr<IEventSource> source,
-                          IEventSource::Priority priority = IEventSource::Priority::Normal) = 0;
+                          IEventSource::Priority priority) = 0;
 
     virtual int removeSource(std::shared_ptr<IEventSource> source) = 0;
     virtual int removeSource(const std::string &sourceName) = 0;

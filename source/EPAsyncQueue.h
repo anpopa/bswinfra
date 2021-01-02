@@ -107,6 +107,8 @@ public:
 private:
     int trigger()
     {
+        IEventSource::trigger();
+
         const uint64_t cnt = 1;
         ssize_t len;
 

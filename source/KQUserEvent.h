@@ -43,7 +43,7 @@ public:
                          const std::function<bool()> &callback,
                          Priority priority = Priority::Normal);
 
-    auto trigger() -> int final;
+    auto userTrigger() -> int final;
 
 private:
     KEventDescriptor m_keventDescriptor = {};

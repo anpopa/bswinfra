@@ -33,7 +33,6 @@
 #include "Application.h"
 
 #include "Exceptions.h"
-#include <utility>
 
 using std::shared_ptr;
 using std::string;

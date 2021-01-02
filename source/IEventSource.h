@@ -68,7 +68,7 @@ public:
         m_ready = state;
     }
 
-    bool isReady()
+    [[nodiscard]] bool isReady() const
     {
         return m_ready;
     }
@@ -78,12 +78,12 @@ public:
         m_polled = state;
     }
 
-    bool isPolled()
+    [[nodiscard]] bool isPolled() const
     {
         return m_polled;
     }
 
-    bool prepare()
+    virtual bool prepare()
     {
         if (m_prepare != nullptr) {
             return m_prepare();
@@ -91,7 +91,7 @@ public:
         return true;
     }
 
-    bool check()
+    virtual bool check()
     {
         if (m_check != nullptr) {
             return m_check();
@@ -99,7 +99,7 @@ public:
         return true;
     }
 
-    bool dispatch()
+    virtual bool dispatch()
     {
         if (m_dispatch != nullptr) {
             return m_dispatch();
@@ -107,14 +107,14 @@ public:
         return false;
     }
 
-    void finalize()
+    virtual void finalize()
     {
         if (m_finalize != nullptr) {
             m_finalize();
         }
     }
 
-    void trigger()
+    virtual void trigger()
     {
         if (m_trigger != nullptr) {
             m_trigger();
