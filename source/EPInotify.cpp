@@ -254,7 +254,7 @@ EPInotify::EPInotify(const string &name,
     m_dispatch = eventCallback;
     m_finalize = finalizeCallback;
 
-    if ((m_epollDescriptor.fd = inotify_init1((int)PF2IF(flags))) < 0) {
+    if ((m_epollDescriptor.fd = inotify_init1(static_cast<int>(PF2IF(flags)))) < 0) {
         throw bswi::except::CreateDescriptor();
     }
 

@@ -45,14 +45,14 @@ public:
                int events,
                Priority priority = Priority::Normal);
 
-    KQPollable(const std::string &name) : IPollable(name)
+    explicit KQPollable(const std::string &name) : IPollable(name)
     {
     }
 
     void lateSetup(const std::function<bool()> &callback,
                     int fd,
                     int events,
-                    Priority priority = Priority::Normal) final;
+                    Priority priority) final;
 
 private:
     KEventDescriptor m_keventDescriptor = {};

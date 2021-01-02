@@ -30,15 +30,12 @@
  * @author Alin Popa <alin.popa@fxdata.ro>
  */
 
+#include "KQTypes.h"
 #include "KQEventLoop.h"
 #include "Exceptions.h"
 
 #include <unistd.h>
-
-#include <cstdlib>
 #include <thread>
-
-#include "KQTypes.h"
 
 using std::any_cast;
 using std::mutex;

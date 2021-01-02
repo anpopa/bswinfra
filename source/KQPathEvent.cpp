@@ -135,7 +135,7 @@ auto PF2KF(unsigned flags) -> unsigned
     return kqFlags;
 }
 
-auto KF2PF(unsigned flags) -> unsigned
+[[maybe_unused]] auto KF2PF(unsigned flags) -> unsigned
 {
     unsigned pathFlags = O_RDONLY;
 
@@ -147,7 +147,7 @@ auto KF2PF(unsigned flags) -> unsigned
 }
 
 KQPathEvent::KQPathEvent(const string &name,
-                         const function<bool(const string &path, unsigned eventMask)> &callback,
+                         const function<bool(const string &path, unsigned /*eventmask*/)> &callback,
                          unsigned flags,
                          Priority priority)
     : IPathEvent(name, callback, flags, priority)
@@ -218,7 +218,7 @@ auto KQPathEvent::addWatch(const string &path, unsigned eventMask) -> int
     if (search != m_watches.end()) {
         fd = search->second;
     } else {
-        fd = open(path.c_str(), PF2KF(m_flags));
+        fd = open(path.c_str(), static_cast<int>(PF2KF(m_flags)));
     }
 
     if (fd < 0) {

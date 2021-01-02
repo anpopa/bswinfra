@@ -32,10 +32,6 @@
 
 #include "KQPollable.h"
 
-#include <unistd.h>
-
-#include <cstdlib>
-
 using std::function;
 using std::string;
 
