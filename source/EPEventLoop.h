@@ -39,53 +39,38 @@
 
 namespace bswi::event {
 
-class EPEventLoop : public IEventLoop {
+class EPEventLoop : public IEventLoop
+{
 public:
-    explicit EPEventLoop(const std::string &name, std::size_t poll_usec, bool own_thread = true);
-    ~EPEventLoop();
+  explicit EPEventLoop(const std::string& name, std::size_t poll_usec, bool own_thread = true);
+  ~EPEventLoop();
 
-    int addSource(std::shared_ptr<IEventSource> source,
-                  IEventSource::Priority priority) final;
+  int addSource(std::shared_ptr<IEventSource> source, IEventSource::Priority priority) final;
 
-    int removeSource(std::shared_ptr<IEventSource> source) final;
-    int removeSource(const std::string &sourceName) final;
-    void triggerSource(const std::string &sourceName) final;
-    void start() final;
-    void stop() final;
+  int removeSource(std::shared_ptr<IEventSource> source) final;
+  int removeSource(const std::string& sourceName) final;
+  void triggerSource(const std::string& sourceName) final;
+  void start() final;
+  void stop() final;
 
 public:
-    void setStarted(bool state)
-    {
-        m_started = state;
-    }
+  void setStarted(bool state) { m_started = state; }
 
-    bool isStarted()
-    {
-        return m_started;
-    }
+  bool isStarted() { return m_started; }
 
-    [[nodiscard]] int getEpollFD() const
-    {
-        return m_epollFd;
-    }
+  [[nodiscard]] int getEpollFD() const { return m_epollFd; }
 
-    std::condition_variable &runThreadCond()
-    {
-        return m_runThreadCond;
-    }
+  std::condition_variable& runThreadCond() { return m_runThreadCond; }
 
-    std::mutex &runThreadMutex()
-    {
-        return m_runThreadMutex;
-    }
+  std::mutex& runThreadMutex() { return m_runThreadMutex; }
 
 private:
-    std::condition_variable m_runThreadCond;
-    std::mutex m_runThreadMutex;
-    std::mutex m_hpQueueMutex;
-    std::mutex m_npQueueMutex;
-    std::atomic<bool> m_started = false;
-    int m_epollFd = -1;
+  std::condition_variable m_runThreadCond;
+  std::mutex m_runThreadMutex;
+  std::mutex m_hpQueueMutex;
+  std::mutex m_npQueueMutex;
+  std::atomic<bool> m_started = false;
+  int m_epollFd = -1;
 };
 
-}  // namespace bswi::event
+} // namespace bswi::event

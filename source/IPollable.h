@@ -38,69 +38,59 @@
 
 namespace bswi::event {
 
-class IPollable : public IEventSource {
+class IPollable : public IEventSource
+{
 public:
-    typedef enum Events {
-        Level = 0x00000001,
-        Edge = 0x00000002,
-        OneShot = 0x00000004,
-        Wakeup = 0x00000008
-    } Events;
+  typedef enum Events
+  {
+    Level = 0x00000001,
+    Edge = 0x00000002,
+    OneShot = 0x00000004,
+    Wakeup = 0x00000008
+  } Events;
 
-    explicit IPollable(const std::string &name)
-    {
-        m_name = name;
-    }
+  explicit IPollable(const std::string& name) { m_name = name; }
 
-    IPollable(const std::string &name,
-              const std::function<bool()> &callback,
-              int fd,
-              int events,
-              Priority priority = Priority::Normal)
-    {
-        m_name = name;
-        m_fd = fd;
-        m_events = events;
-        m_priority = priority;
-        m_dispatch = callback;
-        m_prepare = []() { return true; };
-        m_check = [](int) { return true; };
-    }
+  IPollable(const std::string& name,
+            const std::function<bool()>& callback,
+            int fd,
+            int events,
+            Priority priority = Priority::Normal)
+  {
+    m_name = name;
+    m_fd = fd;
+    m_events = events;
+    m_priority = priority;
+    m_dispatch = callback;
+    m_prepare = []() { return true; };
+    m_check = [](int) { return true; };
+  }
 
-    virtual void lateSetup(const std::function<bool()> &callback,
-                            int fd,
-                            int events,
-                            Priority priority)
-    {
-        m_fd = fd;
-        m_events = events;
-        m_priority = priority;
-        m_dispatch = callback;
-        m_prepare = []() { return true; };
-        m_check = [](int) { return true; };
-    }
+  virtual void lateSetup(const std::function<bool()>& callback,
+                         int fd,
+                         int events,
+                         Priority priority)
+  {
+    m_fd = fd;
+    m_events = events;
+    m_priority = priority;
+    m_dispatch = callback;
+    m_prepare = []() { return true; };
+    m_check = [](int) { return true; };
+  }
 
-    [[maybe_unused]] void setPrepare(std::function<bool()> &callback)
-    {
-        m_prepare = callback;
-    }
+  [[maybe_unused]] void setPrepare(std::function<bool()>& callback) { m_prepare = callback; }
 
-    [[maybe_unused]] void setCheck(std::function<bool(int)> &callback)
-    {
-        m_check = callback;
-    }
+  [[maybe_unused]] void setCheck(std::function<bool(int)>& callback) { m_check = callback; }
 
-    [[maybe_unused]] void setFinalize(std::function<void()> &callback)
-    {
-        m_finalize = callback;
-    }
+  [[maybe_unused]] void setFinalize(std::function<void()>& callback) { m_finalize = callback; }
 
 public:
-    IPollable() = delete;
+  IPollable() = delete;
 
 protected:
-    int m_fd{};
-    int m_events{};
+  int m_fd{};
+  int m_events{};
 };
 
-}  // namespace bswi::event
+} // namespace bswi::event

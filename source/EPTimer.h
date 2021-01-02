@@ -37,18 +37,19 @@
 
 namespace bswi::event {
 
-class EPTimer : public ITimer {
+class EPTimer : public ITimer
+{
 public:
-    explicit EPTimer(const std::string &name,
-                     const std::function<bool()> &callback,
-                     Priority priority = Priority::Normal);
-    ~EPTimer();
+  explicit EPTimer(const std::string& name,
+                   const std::function<bool()>& callback,
+                   Priority priority = Priority::Normal);
+  ~EPTimer();
 
-    auto start(uint64_t usec, bool repeat) -> int final;
-    auto stop() -> int final;
+  auto start(uint64_t usec, bool repeat) -> int final;
+  auto stop() -> int final;
 
 private:
-    EPollDescriptor m_epollDescriptor = {};
+  EPollDescriptor m_epollDescriptor = {};
 };
 
-}  // namespace bswi::event
+} // namespace bswi::event

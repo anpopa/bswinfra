@@ -39,16 +39,16 @@ using std::string;
 
 namespace bswi::app {
 
-Application *Application::instance = nullptr;
+Application* Application::instance = nullptr;
 
-Application::Application(const string &name, const string &description)
-    : IApplication(name, description)
+Application::Application(const string& name, const string& description)
+  : IApplication(name, description)
 {
-    if (Application::instance != nullptr) {
-        throw bswi::except::SingleInstance();
-    }
+  if (Application::instance != nullptr) {
+    throw bswi::except::SingleInstance();
+  }
 
-    instance = this;
+  instance = this;
 }
 
-}  // namespace bswi::app
+} // namespace bswi::app

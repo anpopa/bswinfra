@@ -37,59 +37,58 @@ using std::string;
 
 namespace bswi::event {
 
-auto pollableEventsToKqEvents(int events) -> int
+auto
+pollableEventsToKqEvents(int events) -> int
 {
-    int keventEvents = 0;
+  int keventEvents = 0;
 
-    if ((events & IPollable::Events::Level) == IPollable::Events::Level) {
-        keventEvents |= EVFILT_READ;
-    }
+  if ((events & IPollable::Events::Level) == IPollable::Events::Level) {
+    keventEvents |= EVFILT_READ;
+  }
 
-    return keventEvents;
+  return keventEvents;
 }
 
-KQPollable::KQPollable(const string &name,
-                       const function<bool()> &callback,
+KQPollable::KQPollable(const string& name,
+                       const function<bool()>& callback,
                        int fd,
                        int events,
                        Priority priority)
-    : IPollable(name, callback, fd, events, priority)
+  : IPollable(name, callback, fd, events, priority)
 {
-    m_keventDescriptor.fd = m_fd;
-    m_keventDescriptor.kq = -1;
-    m_keventDescriptor.enable = true;
+  m_keventDescriptor.fd = m_fd;
+  m_keventDescriptor.kq = -1;
+  m_keventDescriptor.enable = true;
 
-    EV_SET(&m_keventDescriptor.ev,
-           m_keventDescriptor.fd,
-           pollableEventsToKqEvents(m_events),
-           0,
-           0,
-           0,
-           nullptr);
+  EV_SET(&m_keventDescriptor.ev,
+         m_keventDescriptor.fd,
+         pollableEventsToKqEvents(m_events),
+         0,
+         0,
+         0,
+         nullptr);
 
-    m_descriptor = &m_keventDescriptor;
+  m_descriptor = &m_keventDescriptor;
 }
 
-void KQPollable::lateSetup(const std::function<bool()> &callback,
-                            int fd,
-                            int events,
-                            Priority priority)
+void
+KQPollable::lateSetup(const std::function<bool()>& callback, int fd, int events, Priority priority)
 {
-    IPollable::lateSetup(callback, fd, events, priority);
+  IPollable::lateSetup(callback, fd, events, priority);
 
-    m_keventDescriptor.fd = m_fd;
-    m_keventDescriptor.kq = -1;
-    m_keventDescriptor.enable = true;
+  m_keventDescriptor.fd = m_fd;
+  m_keventDescriptor.kq = -1;
+  m_keventDescriptor.enable = true;
 
-    EV_SET(&m_keventDescriptor.ev,
-           m_keventDescriptor.fd,
-           pollableEventsToKqEvents(m_events),
-           0,
-           0,
-           0,
-           nullptr);
+  EV_SET(&m_keventDescriptor.ev,
+         m_keventDescriptor.fd,
+         pollableEventsToKqEvents(m_events),
+         0,
+         0,
+         0,
+         nullptr);
 
-    m_descriptor = &m_keventDescriptor;
+  m_descriptor = &m_keventDescriptor;
 }
 
-}  // namespace bswi::event
+} // namespace bswi::event

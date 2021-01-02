@@ -41,87 +41,91 @@ using std::string;
 
 namespace bswi::log {
 
-Logger *Logger::instance = nullptr;
+Logger* Logger::instance = nullptr;
 string Logger::m_appId;
 
-void printConsole(Logger::Message::Type type, const string &appId, const string &pld)
+void
+printConsole(Logger::Message::Type type, const string& appId, const string& pld)
 {
-    string level;
+  string level;
 
-    switch (type) {
+  switch (type) {
     case Logger::Message::Type::Verbose:
-        level = "Verbose";
-        break;
+      level = "Verbose";
+      break;
     case Logger::Message::Type::Debug:
-        level = "Debug  ";
-        break;
+      level = "Debug  ";
+      break;
     case Logger::Message::Type::Info:
-        level = "Info   ";
-        break;
+      level = "Info   ";
+      break;
     case Logger::Message::Type::Warn:
-        level = "Warning";
-        break;
+      level = "Warning";
+      break;
     case Logger::Message::Type::Error:
-        level = "Error  ";
-        break;
+      level = "Error  ";
+      break;
     case Logger::Message::Type::Fatal:
-        level = "Fatal  ";
-        break;
-    }
+      level = "Fatal  ";
+      break;
+  }
 
-    std::cout << appId << "|" << level << "\t| " << pld << '\n';
+  std::cout << appId << "|" << level << "\t| " << pld << '\n';
 }
 
 #ifdef WITH_SYSLOG
-void printSyslog(Logger::Message::Type type, const string &, const string &pld)
+void
+printSyslog(Logger::Message::Type type, const string&, const string& pld)
 {
-    int level = LOG_INFO;
+  int level = LOG_INFO;
 
-    switch (type) {
+  switch (type) {
     case Logger::Message::Type::Verbose:
     case Logger::Message::Type::Debug:
-        level = LOG_DEBUG;
-        break;
+      level = LOG_DEBUG;
+      break;
     case Logger::Message::Type::Info:
-        level = LOG_INFO;
-        break;
+      level = LOG_INFO;
+      break;
     case Logger::Message::Type::Warn:
-        level = LOG_WARNING;
-        break;
+      level = LOG_WARNING;
+      break;
     case Logger::Message::Type::Error:
-        level = LOG_ERR;
-        break;
+      level = LOG_ERR;
+      break;
     case Logger::Message::Type::Fatal:
-        level = LOG_ALERT;
-        break;
-    }
+      level = LOG_ALERT;
+      break;
+  }
 
-    syslog(level, "%s", pld.c_str());
+  syslog(level, "%s", pld.c_str());
 }
 #endif
 
-void Logger::Message::print()
+void
+Logger::Message::print()
 {
 #ifdef WITH_SYSLOG
-    printSyslog(m_type, m_appId, m_stream.str());
+  printSyslog(m_type, m_appId, m_stream.str());
 #else
-    printConsole(m_type, m_appId, m_stream.str());
+  printConsole(m_type, m_appId, m_stream.str());
 #endif
 }
 
-void Logger::registerApplication(const string &appId, const string & /*description*/)
+void
+Logger::registerApplication(const string& appId, const string& /*description*/)
 {
-    m_appId = appId;
+  m_appId = appId;
 #ifdef WITH_SYSLOG
-    openlog(appId.c_str(), LOG_PID, LOG_USER);
+  openlog(appId.c_str(), LOG_PID, LOG_USER);
 #else
-    logInfo() << "Logging open for " + appId;
+  logInfo() << "Logging open for " + appId;
 #endif
 }
 
 Logger::~Logger()
 {
-    logInfo() << "Logging closed for " + m_appId;
+  logInfo() << "Logging closed for " + m_appId;
 }
 
-}  // namespace bswi::log
+} // namespace bswi::log

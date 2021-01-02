@@ -41,15 +41,17 @@
 namespace bswi::event {
 
 #if defined(__linux__)
-class PathEvent : public EPInotify {
+class PathEvent : public EPInotify
+{
 public:
-    using EPInotify::EPInotify;
+  using EPInotify::EPInotify;
 };
 #else
-class PathEvent : public KQPathEvent {
+class PathEvent : public KQPathEvent
+{
 public:
-    using KQPathEvent::KQPathEvent;
+  using KQPathEvent::KQPathEvent;
 };
 #endif
 
-}  // namespace bswi::event
+} // namespace bswi::event

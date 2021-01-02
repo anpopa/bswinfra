@@ -37,13 +37,15 @@
 
 namespace bswi::event {
 
-class KQUserEvent : public IUserEvent {
+class KQUserEvent : public IUserEvent
+{
 public:
-    explicit KQUserEvent(const std::string &name,
-                         const std::function<bool()> &callback,
-                         Priority priority = Priority::Normal);
+  explicit KQUserEvent(const std::string& name,
+                       const std::function<bool()>& callback,
+                       Priority priority = Priority::Normal);
+
 private:
-    KEventDescriptor m_keventDescriptor = {};
+  KEventDescriptor m_keventDescriptor = {};
 };
 
-}  // namespace bswi::event
+} // namespace bswi::event

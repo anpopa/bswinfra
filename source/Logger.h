@@ -37,96 +37,80 @@
 
 namespace bswi::log {
 
-class Logger {
+class Logger
+{
 public:
-    static Logger *getInstance() noexcept
+  static Logger* getInstance() noexcept { return (!instance) ? instance = new Logger : instance; }
+
+  struct Message
+  {
+    enum class Type
     {
-        return (!instance) ? instance = new Logger : instance;
-    }
-
-    struct Message {
-        enum class Type { Verbose, Debug, Info, Warn, Error, Fatal };
-
-        explicit Message(Type type) : m_type(type){};
-
-        ~Message()
-        {
-            print();
-        }
-
-        template<class T>
-        Message &operator<<(const T &val)
-        {
-            m_stream << val;
-            return *this;
-        }
-
-        Message &operator<<(const char *val)
-        {
-            m_stream << val;
-            return *this;
-        }
-
-        Message &operator<<(char *val)
-        {
-            return operator<<(const_cast<const char *>(val));
-        }
-
-        void print();
-
-    private:
-        const Type m_type{Type::Info};
-        std::stringstream m_stream;
-
-        friend class Logger;
+      Verbose,
+      Debug,
+      Info,
+      Warn,
+      Error,
+      Fatal
     };
 
-    static Message verbose()
+    explicit Message(Type type)
+      : m_type(type){};
+
+    ~Message() { print(); }
+
+    template<class T>
+    Message& operator<<(const T& val)
     {
-        return Message{Message::Type::Verbose};
+      m_stream << val;
+      return *this;
     }
 
-    static Message debug()
+    Message& operator<<(const char* val)
     {
-        return Message{Message::Type::Debug};
+      m_stream << val;
+      return *this;
     }
 
-    static Message info()
-    {
-        return Message{Message::Type::Info};
-    }
+    Message& operator<<(char* val) { return operator<<(const_cast<const char*>(val)); }
 
-    static Message warn()
-    {
-        return Message{Message::Type::Warn};
-    }
+    void print();
 
-    static Message error()
-    {
-        return Message{Message::Type::Error};
-    }
+  private:
+    const Type m_type{ Type::Info };
+    std::stringstream m_stream;
 
-    static Message fatal()
-    {
-        return Message{Message::Type::Fatal};
-    }
+    friend class Logger;
+  };
 
-    static void registerApplication(const std::string &appId, const std::string &description);
+  static Message verbose() { return Message{ Message::Type::Verbose }; }
+
+  static Message debug() { return Message{ Message::Type::Debug }; }
+
+  static Message info() { return Message{ Message::Type::Info }; }
+
+  static Message warn() { return Message{ Message::Type::Warn }; }
+
+  static Message error() { return Message{ Message::Type::Error }; }
+
+  static Message fatal() { return Message{ Message::Type::Fatal }; }
+
+  static void registerApplication(const std::string& appId, const std::string& description);
 
 public:
-    Logger(Logger const &) = delete;
-    void operator=(Logger const &) = delete;
+  Logger(Logger const&) = delete;
+  void operator=(Logger const&) = delete;
 
 private:
-    Logger() noexcept = default;
-    ~Logger();
+  Logger() noexcept = default;
+  ~Logger();
 
 private:
-    static Logger *instance;
-    static std::string m_appId;
+  static Logger* instance;
+  static std::string m_appId;
 };
 
-}  // namespace bswi::log
+} // namespace bswi::log
 
 #define logVerbose() ::bswi::log::Logger::verbose()
 #define logDebug() ::bswi::log::Logger::debug()

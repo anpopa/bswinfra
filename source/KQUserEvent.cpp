@@ -37,39 +37,39 @@ using std::string;
 
 namespace bswi::event {
 
-KQUserEvent::KQUserEvent(const string &name, const function<bool()> &callback, Priority priority)
-    : IUserEvent(name, callback, priority)
+KQUserEvent::KQUserEvent(const string& name, const function<bool()>& callback, Priority priority)
+  : IUserEvent(name, callback, priority)
 {
-    auto finalizeCallback = [this]() {
-        if (m_keventDescriptor.kq != -1) {
-            m_keventDescriptor.ev.flags = EV_DELETE;
-            kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
-        }
-    };
+  auto finalizeCallback = [this]() {
+    if (m_keventDescriptor.kq != -1) {
+      m_keventDescriptor.ev.flags = EV_DELETE;
+      kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
+    }
+  };
 
-    auto userTrigger = [this]() {
-      int status = -1;
+  auto userTrigger = [this]() {
+    int status = -1;
 
-      if (m_keventDescriptor.kq != -1) {
-          m_keventDescriptor.ev.flags = EV_ADD;
-          m_keventDescriptor.ev.fflags = NOTE_TRIGGER;
-          status = kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
-      }
+    if (m_keventDescriptor.kq != -1) {
+      m_keventDescriptor.ev.flags = EV_ADD;
+      m_keventDescriptor.ev.fflags = NOTE_TRIGGER;
+      status = kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
+    }
 
-      return (status >= 0);
-    };
+    return (status >= 0);
+  };
 
-    m_dispatch = callback;
-    m_finalize = finalizeCallback;
-    m_trigger = userTrigger;
+  m_dispatch = callback;
+  m_finalize = finalizeCallback;
+  m_trigger = userTrigger;
 
-    m_keventDescriptor.kq = -1;
-    m_keventDescriptor.fd = reinterpret_cast<uintptr_t>(this);
-    m_keventDescriptor.enable = true;
+  m_keventDescriptor.kq = -1;
+  m_keventDescriptor.fd = reinterpret_cast<uintptr_t>(this);
+  m_keventDescriptor.enable = true;
 
-    EV_SET(&m_keventDescriptor.ev, m_keventDescriptor.fd, EVFILT_USER, 0, NOTE_FFNOP, 0, nullptr);
+  EV_SET(&m_keventDescriptor.ev, m_keventDescriptor.fd, EVFILT_USER, 0, NOTE_FFNOP, 0, nullptr);
 
-    m_descriptor = &m_keventDescriptor;
+  m_descriptor = &m_keventDescriptor;
 }
 
-}  // namespace bswi::event
+} // namespace bswi::event

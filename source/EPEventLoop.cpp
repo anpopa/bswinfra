@@ -47,243 +47,248 @@ using std::unique_lock;
 
 namespace bswi::event {
 
-static void event_worker(void *event_loop)
+static void
+event_worker(void* event_loop)
 {
-    auto *eventLoop = reinterpret_cast<EPEventLoop *>(event_loop);
-    struct epoll_event events[eventLoop->m_max_events];
-    int eventCount;
+  auto* eventLoop = reinterpret_cast<EPEventLoop*>(event_loop);
+  struct epoll_event events[eventLoop->m_max_events];
+  int eventCount;
 
-    if (eventLoop->isStarted()) {
-        return;
+  if (eventLoop->isStarted()) {
+    return;
+  }
+
+  eventLoop->setStarted(true);
+  eventLoop->setRunning(true);
+
+  do {
+    for (auto& source : eventLoop->getHighPriorityQueue()) {
+      source->setReady(source->prepare());
+      source->setPolled(false);
     }
 
-    eventLoop->setStarted(true);
-    eventLoop->setRunning(true);
-
-    do {
-        for (auto &source : eventLoop->getHighPriorityQueue()) {
-            source->setReady(source->prepare());
-            source->setPolled(false);
-        }
-
-        for (auto &source : eventLoop->getNormalPriorityQueue()) {
-            source->setReady(source->prepare());
-            source->setPolled(false);
-        }
-
-        eventCount = epoll_wait(eventLoop->getEpollFD(),
-                                events,
-                                eventLoop->m_max_events,
-                                eventLoop->m_pollInterval);
-
-        if (eventCount == -1) {
-            break;
-        }
-
-        if (eventCount == 0) {
-            continue;
-        }
-
-        for (int i = 0; i < eventCount; i++) {
-            bool foundValid = false;
-
-            for (auto &source : eventLoop->getHighPriorityQueue()) {
-                if (any_cast<EPollDescriptor *>(source->getDescriptor())->fd == events[i].data.fd) {
-                    if (source->check(events[i].events)) {
-                        source->setPolled(true);
-                        foundValid = true;
-                    }
-                }
-            }
-
-            if (foundValid) {
-                continue;
-            }
-
-            for (auto &source : eventLoop->getNormalPriorityQueue()) {
-                if (any_cast<EPollDescriptor *>(source->getDescriptor())->fd == events[i].data.fd) {
-                    if (source->check(events[i].events)) {
-                        source->setPolled(true);
-                        foundValid = true;
-                    }
-                }
-            }
-
-            if (foundValid) {
-                continue;
-            }
-
-            // Remove spurious event
-            epoll_ctl(eventLoop->getEpollFD(), EPOLL_CTL_DEL, events[i].data.fd, nullptr);
-        }
-
-        std::vector<std::shared_ptr<IEventSource>> eventsToRemove;
-
-        for (auto &source : eventLoop->getHighPriorityQueue()) {
-            if (source->isPolled() && source->isReady()) {
-                if (!source->dispatch()) {
-                    eventsToRemove.emplace_back(source);
-                }
-            }
-        }
-
-        for (auto &source : eventLoop->getNormalPriorityQueue()) {
-            if (source->isPolled() && source->isReady()) {
-                if (!source->dispatch()) {
-                    eventsToRemove.emplace_back(source);
-                }
-            }
-        }
-
-        // Remove all events marked to be cleaned
-        for (auto &victim : eventsToRemove) {
-            eventLoop->removeSource(victim);
-        }
-        eventsToRemove.clear();
-    } while (true);
-
-    eventLoop->setRunning(false);
-
-    if (eventLoop->ownThread()) {
-        unique_lock<mutex> lk(eventLoop->runThreadMutex());
-        eventLoop->runThreadCond().notify_one();
+    for (auto& source : eventLoop->getNormalPriorityQueue()) {
+      source->setReady(source->prepare());
+      source->setPolled(false);
     }
+
+    eventCount = epoll_wait(
+      eventLoop->getEpollFD(), events, eventLoop->m_max_events, eventLoop->m_pollInterval);
+
+    if (eventCount == -1) {
+      break;
+    }
+
+    if (eventCount == 0) {
+      continue;
+    }
+
+    for (int i = 0; i < eventCount; i++) {
+      bool foundValid = false;
+
+      for (auto& source : eventLoop->getHighPriorityQueue()) {
+        if (any_cast<EPollDescriptor*>(source->getDescriptor())->fd == events[i].data.fd) {
+          if (source->check(events[i].events)) {
+            source->setPolled(true);
+            foundValid = true;
+          }
+        }
+      }
+
+      if (foundValid) {
+        continue;
+      }
+
+      for (auto& source : eventLoop->getNormalPriorityQueue()) {
+        if (any_cast<EPollDescriptor*>(source->getDescriptor())->fd == events[i].data.fd) {
+          if (source->check(events[i].events)) {
+            source->setPolled(true);
+            foundValid = true;
+          }
+        }
+      }
+
+      if (foundValid) {
+        continue;
+      }
+
+      // Remove spurious event
+      epoll_ctl(eventLoop->getEpollFD(), EPOLL_CTL_DEL, events[i].data.fd, nullptr);
+    }
+
+    std::vector<std::shared_ptr<IEventSource>> eventsToRemove;
+
+    for (auto& source : eventLoop->getHighPriorityQueue()) {
+      if (source->isPolled() && source->isReady()) {
+        if (!source->dispatch()) {
+          eventsToRemove.emplace_back(source);
+        }
+      }
+    }
+
+    for (auto& source : eventLoop->getNormalPriorityQueue()) {
+      if (source->isPolled() && source->isReady()) {
+        if (!source->dispatch()) {
+          eventsToRemove.emplace_back(source);
+        }
+      }
+    }
+
+    // Remove all events marked to be cleaned
+    for (auto& victim : eventsToRemove) {
+      eventLoop->removeSource(victim);
+    }
+    eventsToRemove.clear();
+  } while (true);
+
+  eventLoop->setRunning(false);
+
+  if (eventLoop->ownThread()) {
+    unique_lock<mutex> lk(eventLoop->runThreadMutex());
+    eventLoop->runThreadCond().notify_one();
+  }
 }
 
-EPEventLoop::EPEventLoop(const string &name, size_t poll_usec, bool own_thread)
-    : IEventLoop(name, poll_usec, own_thread)
+EPEventLoop::EPEventLoop(const string& name, size_t poll_usec, bool own_thread)
+  : IEventLoop(name, poll_usec, own_thread)
 {
-    if ((m_epollFd = epoll_create1(0 | EPOLL_CLOEXEC)) < 0) {
-        throw bswi::except::CreateDescriptor();
-    }
+  if ((m_epollFd = epoll_create1(0 | EPOLL_CLOEXEC)) < 0) {
+    throw bswi::except::CreateDescriptor();
+  }
 }
 
 EPEventLoop::~EPEventLoop()
 {
-    stop();
+  stop();
 }
 
-auto EPEventLoop::addSource(shared_ptr<IEventSource> source, IEventSource::Priority priority) -> int
+auto
+EPEventLoop::addSource(shared_ptr<IEventSource> source, IEventSource::Priority priority) -> int
 {
-    int fd = any_cast<EPollDescriptor *>(source->getDescriptor())->fd;
-    struct epoll_event *ev = &any_cast<EPollDescriptor *>(source->getDescriptor())->ev;
+  int fd = any_cast<EPollDescriptor*>(source->getDescriptor())->fd;
+  struct epoll_event* ev = &any_cast<EPollDescriptor*>(source->getDescriptor())->ev;
 
-    if (priority != IEventSource::Priority::Normal) {
-        source->setPriority(priority);
+  if (priority != IEventSource::Priority::Normal) {
+    source->setPriority(priority);
+  }
+
+  if (source->getPriority() == IEventSource::Priority::High) {
+    std::scoped_lock lk(m_hpQueueMutex);
+
+    m_highPriorityQueue.push_back(source);
+    if (epoll_ctl(m_epollFd, EPOLL_CTL_ADD, fd, ev) == -1) {
+      m_highPriorityQueue.pop_back();
+      return -1;
     }
+  } else {
+    std::scoped_lock lk(m_npQueueMutex);
 
-    if (source->getPriority() == IEventSource::Priority::High) {
-        std::scoped_lock lk(m_hpQueueMutex);
-
-        m_highPriorityQueue.push_back(source);
-        if (epoll_ctl(m_epollFd, EPOLL_CTL_ADD, fd, ev) == -1) {
-            m_highPriorityQueue.pop_back();
-            return -1;
-        }
-    } else {
-        std::scoped_lock lk(m_npQueueMutex);
-
-        m_normalPriorityQueue.push_back(source);
-        if (epoll_ctl(m_epollFd, EPOLL_CTL_ADD, fd, ev) == -1) {
-            m_normalPriorityQueue.pop_back();
-            return -1;
-        }
+    m_normalPriorityQueue.push_back(source);
+    if (epoll_ctl(m_epollFd, EPOLL_CTL_ADD, fd, ev) == -1) {
+      m_normalPriorityQueue.pop_back();
+      return -1;
     }
+  }
 
-    return 0;
+  return 0;
 }
 
-auto EPEventLoop::removeSource(shared_ptr<IEventSource> source) -> int
+auto
+EPEventLoop::removeSource(shared_ptr<IEventSource> source) -> int
 {
-    int status = 0;
-    int idx = 0;
+  int status = 0;
+  int idx = 0;
 
-    int fd = any_cast<EPollDescriptor *>(source->getDescriptor())->fd;
-    struct epoll_event *ev = &any_cast<EPollDescriptor *>(source->getDescriptor())->ev;
+  int fd = any_cast<EPollDescriptor*>(source->getDescriptor())->fd;
+  struct epoll_event* ev = &any_cast<EPollDescriptor*>(source->getDescriptor())->ev;
 
-    status = epoll_ctl(m_epollFd, EPOLL_CTL_DEL, fd, ev);
-    source->finalize();  // let source finalize before we remove reference
+  status = epoll_ctl(m_epollFd, EPOLL_CTL_DEL, fd, ev);
+  source->finalize(); // let source finalize before we remove reference
 
-    if (source->getPriority() == IEventSource::Priority::High) {
-        std::scoped_lock lk(m_hpQueueMutex);
-        auto it = find(m_highPriorityQueue.begin(), m_highPriorityQueue.end(), source);
+  if (source->getPriority() == IEventSource::Priority::High) {
+    std::scoped_lock lk(m_hpQueueMutex);
+    auto it = find(m_highPriorityQueue.begin(), m_highPriorityQueue.end(), source);
 
-        if (it != m_highPriorityQueue.end()) {
-            m_highPriorityQueue.erase(it);
-        }
-    } else {
-        std::scoped_lock lk(m_npQueueMutex);
-        auto it = find(m_normalPriorityQueue.begin(), m_normalPriorityQueue.end(), source);
-
-        if (it != m_normalPriorityQueue.end()) {
-            m_normalPriorityQueue.erase(it);
-        }
+    if (it != m_highPriorityQueue.end()) {
+      m_highPriorityQueue.erase(it);
     }
+  } else {
+    std::scoped_lock lk(m_npQueueMutex);
+    auto it = find(m_normalPriorityQueue.begin(), m_normalPriorityQueue.end(), source);
 
-    return status;
+    if (it != m_normalPriorityQueue.end()) {
+      m_normalPriorityQueue.erase(it);
+    }
+  }
+
+  return status;
 }
 
-auto EPEventLoop::removeSource(const string &sourceName) -> int
+auto
+EPEventLoop::removeSource(const string& sourceName) -> int
 {
-    for (auto &source : m_highPriorityQueue) {
-        if (source->getName() == sourceName) {
-            return removeSource(source);
-        }
+  for (auto& source : m_highPriorityQueue) {
+    if (source->getName() == sourceName) {
+      return removeSource(source);
     }
+  }
 
-    for (auto &source : m_normalPriorityQueue) {
-        if (source->getName() == sourceName) {
-            return removeSource(source);
-        }
+  for (auto& source : m_normalPriorityQueue) {
+    if (source->getName() == sourceName) {
+      return removeSource(source);
     }
+  }
 
-    return -1;
+  return -1;
 }
 
-void EPEventLoop::triggerSource(const string &sourceName)
+void
+EPEventLoop::triggerSource(const string& sourceName)
 {
-    for (auto &source : m_highPriorityQueue) {
-        if (source->getName() == sourceName) {
-            source->trigger();
-        }
+  for (auto& source : m_highPriorityQueue) {
+    if (source->getName() == sourceName) {
+      source->trigger();
     }
+  }
 
-    for (auto &source : m_normalPriorityQueue) {
-        if (source->getName() == sourceName) {
-            source->trigger();
-        }
+  for (auto& source : m_normalPriorityQueue) {
+    if (source->getName() == sourceName) {
+      source->trigger();
     }
+  }
 }
 
-void EPEventLoop::start()
+void
+EPEventLoop::start()
 {
-    if (isStarted()) {
-        return;
-    }
+  if (isStarted()) {
+    return;
+  }
 
-    if (m_ownThread) {
-        thread worker(event_worker, this);
-        worker.join();
-    } else {
-        event_worker(this);
-    }
+  if (m_ownThread) {
+    thread worker(event_worker, this);
+    worker.join();
+  } else {
+    event_worker(this);
+  }
 }
 
-void EPEventLoop::stop()
+void
+EPEventLoop::stop()
 {
-    if (isStarted()) {
-        if (m_epollFd > 0) {
-            close(m_epollFd);
-            m_epollFd = -1;
-        }
-
-        if (ownThread()) {
-            unique_lock<mutex> lk(runThreadMutex());
-            runThreadCond().wait(lk);
-        }
-
-        setStarted(false);
+  if (isStarted()) {
+    if (m_epollFd > 0) {
+      close(m_epollFd);
+      m_epollFd = -1;
     }
+
+    if (ownThread()) {
+      unique_lock<mutex> lk(runThreadMutex());
+      runThreadCond().wait(lk);
+    }
+
+    setStarted(false);
+  }
 }
 
-}  // namespace bswi::event
+} // namespace bswi::event

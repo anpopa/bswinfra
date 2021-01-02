@@ -41,15 +41,17 @@
 namespace bswi::event {
 
 #if defined(__linux__)
-class Pollable : public EPPollable {
+class Pollable : public EPPollable
+{
 public:
-    using EPPollable::EPPollable;
+  using EPPollable::EPPollable;
 };
 #else
-class Pollable : public KQPollable {
+class Pollable : public KQPollable
+{
 public:
-    using KQPollable::KQPollable;
+  using KQPollable::KQPollable;
 };
 #endif
 
-}  // namespace bswi::event
+} // namespace bswi::event

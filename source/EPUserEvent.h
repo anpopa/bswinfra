@@ -37,15 +37,16 @@
 
 namespace bswi::event {
 
-class EPUserEvent : public IUserEvent {
+class EPUserEvent : public IUserEvent
+{
 public:
-    explicit EPUserEvent(const std::string &name,
-                         const std::function<bool()> &callback,
-                         Priority priority = Priority::Normal);
-    ~EPUserEvent();
+  explicit EPUserEvent(const std::string& name,
+                       const std::function<bool()>& callback,
+                       Priority priority = Priority::Normal);
+  ~EPUserEvent();
 
 private:
-    EPollDescriptor m_epollDescriptor = {};
+  EPollDescriptor m_epollDescriptor = {};
 };
 
-}  // namespace bswi::event
+} // namespace bswi::event

@@ -41,15 +41,17 @@
 namespace bswi::event {
 
 #if defined(__linux__)
-class UserEvent : public EPUserEvent {
+class UserEvent : public EPUserEvent
+{
 public:
-    using EPUserEvent::EPUserEvent;
+  using EPUserEvent::EPUserEvent;
 };
 #else
-class UserEvent : public KQUserEvent {
+class UserEvent : public KQUserEvent
+{
 public:
-    using KQUserEvent::KQUserEvent;
+  using KQUserEvent::KQUserEvent;
 };
 #endif
 
-}  // namespace bswi::event
+} // namespace bswi::event

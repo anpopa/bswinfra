@@ -53,31 +53,32 @@ using namespace bswi::event;
 
 namespace bswi::app {
 
-class Application : public IApplication {
+class Application : public IApplication
+{
 public:
-    explicit Application(const std::string &name, const std::string &description);
+  explicit Application(const std::string& name, const std::string& description);
 
-    static Application *getInstance()
-    {
-        return instance == nullptr ? instance = new Application(getenv("_"), "BSWI Application") :
-                                     instance;
+  static Application* getInstance()
+  {
+    return instance == nullptr ? instance = new Application(getenv("_"), "BSWI Application")
+                               : instance;
+  }
+
+  void stop() final
+  {
+    if (m_running) {
+      m_mainEventLoop.reset();
     }
-    
-    void stop() final
-    {
-        if (m_running) {
-            m_mainEventLoop.reset();
-        }
-    }
+  }
 
 public:
-    Application(Application const &) = delete;
-    void operator=(Application const &) = delete;
+  Application(Application const&) = delete;
+  void operator=(Application const&) = delete;
 
 private:
-    static Application *instance;
+  static Application* instance;
 };
 
-}  // namespace bswi::app
+} // namespace bswi::app
 
 #define App() bswi::app::Application::getInstance()

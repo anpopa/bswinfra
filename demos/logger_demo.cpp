@@ -42,59 +42,61 @@
 using namespace std;
 using namespace bswi::log;
 
-static void terminate(int signum)
+static void
+terminate(int signum)
 {
-    cout << "Received signal " << signum << endl;
-    exit(EXIT_SUCCESS);
+  cout << "Received signal " << signum << endl;
+  exit(EXIT_SUCCESS);
 }
 
-auto main(int argc, char **argv) -> int
+auto
+main(int argc, char** argv) -> int
 {
-    int c;
-    bool help = false;
-    const char *msg = nullptr;
-    int long_index = 0;
+  int c;
+  bool help = false;
+  const char* msg = nullptr;
+  int long_index = 0;
 
-    struct option longopts[] = {{"message", required_argument, nullptr, 'c'},
-                                {"help", no_argument, nullptr, 'h'},
-                                {nullptr, 0, nullptr, 0}};
+  struct option longopts[] = { { "message", required_argument, nullptr, 'c' },
+                               { "help", no_argument, nullptr, 'h' },
+                               { nullptr, 0, nullptr, 0 } };
 
-    while ((c = getopt_long(argc, argv, "m:h", longopts, &long_index)) != -1) {
-        switch (c) {
-        case 'm':
-            msg = optarg;
-            break;
-        case 'h':
-            help = true;
-            break;
-        default:
-            break;
-        }
-    }
-
-    if (msg == nullptr) {
+  while ((c = getopt_long(argc, argv, "m:h", longopts, &long_index)) != -1) {
+    switch (c) {
+      case 'm':
+        msg = optarg;
+        break;
+      case 'h':
         help = true;
+        break;
+      default:
+        break;
     }
+  }
 
-    if (help) {
-        cout << "logger_demo: A simple Logger demo\n\n";
-        cout << "Usage: logger_demo [OPTIONS] \n\n";
-        cout << "  General:\n";
-        cout << "     --message, -m      <string> Message string\n";
-        cout << "  Help:\n";
-        cout << "     --help, -h                  Print this help\n\n";
+  if (msg == nullptr) {
+    help = true;
+  }
 
-        exit(EXIT_SUCCESS);
-    }
+  if (help) {
+    cout << "logger_demo: A simple Logger demo\n\n";
+    cout << "Usage: logger_demo [OPTIONS] \n\n";
+    cout << "  General:\n";
+    cout << "     --message, -m      <string> Message string\n";
+    cout << "  Help:\n";
+    cout << "     --help, -h                  Print this help\n\n";
 
-    signal(SIGINT, terminate);
-    signal(SIGTERM, terminate);
+    exit(EXIT_SUCCESS);
+  }
 
-    Logger::getInstance()->registerApplication("Demo", "Simple demo application");
+  signal(SIGINT, terminate);
+  signal(SIGTERM, terminate);
 
-    logInfo() << "This is a info message " << msg;
-    logDebug() << "This is a debug message " << string(msg);
-    logError() << "This is a error message " << string(msg);
+  Logger::getInstance()->registerApplication("Demo", "Simple demo application");
 
-    return EXIT_SUCCESS;
+  logInfo() << "This is a info message " << msg;
+  logDebug() << "This is a debug message " << string(msg);
+  logError() << "This is a error message " << string(msg);
+
+  return EXIT_SUCCESS;
 }

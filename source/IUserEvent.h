@@ -38,17 +38,18 @@
 
 namespace bswi::event {
 
-class IUserEvent : public IEventSource {
+class IUserEvent : public IEventSource
+{
 public:
-    explicit IUserEvent(const std::string &name,
-                        const std::function<bool()> &,
-                        Priority priority = Priority::Normal)
-    {
-        m_name = name;
-        m_priority = priority;
-        m_prepare = []() { return true; };
-        m_check = [](int) { return true; };
-    }
+  explicit IUserEvent(const std::string& name,
+                      const std::function<bool()>&,
+                      Priority priority = Priority::Normal)
+  {
+    m_name = name;
+    m_priority = priority;
+    m_prepare = []() { return true; };
+    m_check = [](int) { return true; };
+  }
 };
 
-}  // namespace bswi::event
+} // namespace bswi::event

@@ -42,55 +42,45 @@
 
 namespace bswi::event {
 
-class IEventLoop {
+class IEventLoop
+{
 public:
-    explicit IEventLoop(std::string name, std::size_t poll_usec, bool ownThread = true)
-        : m_pollInterval(poll_usec), m_name(std::move(name)), m_ownThread(ownThread){};
+  explicit IEventLoop(std::string name, std::size_t poll_usec, bool ownThread = true)
+    : m_pollInterval(poll_usec)
+    , m_name(std::move(name))
+    , m_ownThread(ownThread){};
 
-    bool isRunning()
-    {
-        return m_running;
-    }
+  bool isRunning() { return m_running; }
 
-    void setRunning(bool state)
-    {
-        m_running = state;
-    }
+  void setRunning(bool state) { m_running = state; }
 
-    [[nodiscard]] bool ownThread() const
-    {
-        return m_ownThread;
-    }
+  [[nodiscard]] bool ownThread() const { return m_ownThread; }
 
-    virtual int addSource(std::shared_ptr<IEventSource> source,
-                          IEventSource::Priority priority) = 0;
+  virtual int addSource(std::shared_ptr<IEventSource> source, IEventSource::Priority priority) = 0;
 
-    virtual int removeSource(std::shared_ptr<IEventSource> source) = 0;
-    virtual int removeSource(const std::string &sourceName) = 0;
-    virtual void triggerSource(const std::string &sourceName) = 0;
-    virtual void start() = 0;
-    virtual void stop() = 0;
+  virtual int removeSource(std::shared_ptr<IEventSource> source) = 0;
+  virtual int removeSource(const std::string& sourceName) = 0;
+  virtual void triggerSource(const std::string& sourceName) = 0;
+  virtual void start() = 0;
+  virtual void stop() = 0;
 
-    std::vector<std::shared_ptr<IEventSource>> &getNormalPriorityQueue()
-    {
-        return m_normalPriorityQueue;
-    }
+  std::vector<std::shared_ptr<IEventSource>>& getNormalPriorityQueue()
+  {
+    return m_normalPriorityQueue;
+  }
 
-    std::vector<std::shared_ptr<IEventSource>> &getHighPriorityQueue()
-    {
-        return m_highPriorityQueue;
-    }
+  std::vector<std::shared_ptr<IEventSource>>& getHighPriorityQueue() { return m_highPriorityQueue; }
 
 public:
-    const std::size_t m_max_events = 1024;
-    std::size_t m_pollInterval;
+  const std::size_t m_max_events = 1024;
+  std::size_t m_pollInterval;
 
 protected:
-    std::vector<std::shared_ptr<IEventSource>> m_normalPriorityQueue;
-    std::vector<std::shared_ptr<IEventSource>> m_highPriorityQueue;
-    std::atomic<bool> m_running = false;
-    std::string m_name;
-    bool m_ownThread;
+  std::vector<std::shared_ptr<IEventSource>> m_normalPriorityQueue;
+  std::vector<std::shared_ptr<IEventSource>> m_highPriorityQueue;
+  std::atomic<bool> m_running = false;
+  std::string m_name;
+  bool m_ownThread;
 };
 
-}  // namespace bswi::event
+} // namespace bswi::event
