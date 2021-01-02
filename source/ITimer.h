@@ -47,7 +47,7 @@ public:
         m_name = name;
         m_priority = priority;
         m_prepare = []() { return true; };
-        m_check = []() { return true; };
+        m_check = [](int) { return true; };
     }
 
     virtual auto start(uint64_t usec, bool repeat) -> int = 0;

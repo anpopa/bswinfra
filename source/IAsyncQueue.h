@@ -48,7 +48,7 @@ public:
         m_name = name;
         m_priority = priority;
         m_prepare = []() { return true; };
-        m_check = []() { return true; };
+        m_check = [](int) { return true; };
     }
 
     virtual auto push(const T &val) -> bool = 0;

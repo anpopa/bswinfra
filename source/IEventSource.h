@@ -91,10 +91,10 @@ public:
         return true;
     }
 
-    bool check()
+    bool check(int events)
     {
         if (m_check != nullptr) {
-            return m_check();
+            return m_check(events);
         }
         return true;
     }
@@ -131,7 +131,7 @@ protected:
 
 protected:
     std::function<bool()> m_prepare = nullptr;   // Called before event sources are polled
-    std::function<bool()> m_check = nullptr;     // Called after events sources are polled
+    std::function<bool(int events)> m_check = nullptr;     // Called after events sources are polled
     std::function<bool()> m_dispatch = nullptr;  // Called to dispatch the event source
     std::function<void()> m_finalize = nullptr;  // Called after event source is destroyed
     std::function<bool()> m_trigger = nullptr;   // Use to trigger event source explicitly

@@ -89,8 +89,7 @@ static void event_worker(void *event_loop)
             bool found = false;
 
             for (auto &source : eventLoop->getHighPriorityQueue()) {
-                if (any_cast<KEventDescriptor *>(source->getDescriptor())->ev.ident
-                    == events[i].ident) {
+                if (any_cast<KEventDescriptor *>(source->getDescriptor())->ev.ident == events[i].ident) {
                     source->setPolled(true);
                     found = true;
                 }

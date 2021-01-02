@@ -100,17 +100,6 @@ public:
     }
 
 private:
-    int eventTrigger()
-    {
-        if (m_keventDescriptor.kq != -1) {
-            m_keventDescriptor.ev.flags = EV_ADD;
-            m_keventDescriptor.ev.fflags = NOTE_TRIGGER;
-            return kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
-        }
-        return -1;
-    }
-
-private:
     std::queue<T> m_queue;
     std::mutex m_mutex;
     KEventDescriptor m_keventDescriptor = {};

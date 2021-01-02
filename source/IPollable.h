@@ -64,7 +64,7 @@ public:
         m_priority = priority;
         m_dispatch = callback;
         m_prepare = []() { return true; };
-        m_check = []() { return true; };
+        m_check = [](int) { return true; };
     }
 
     virtual void lateSetup(const std::function<bool()> &callback,
@@ -77,7 +77,7 @@ public:
         m_priority = priority;
         m_dispatch = callback;
         m_prepare = []() { return true; };
-        m_check = []() { return true; };
+        m_check = [](int) { return true; };
     }
 
     [[maybe_unused]] void setPrepare(std::function<bool()> &callback)
@@ -85,7 +85,7 @@ public:
         m_prepare = callback;
     }
 
-    [[maybe_unused]] void setCheck(std::function<bool()> &callback)
+    [[maybe_unused]] void setCheck(std::function<bool(int)> &callback)
     {
         m_check = callback;
     }

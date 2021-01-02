@@ -85,63 +85,51 @@ static void event_worker(void *event_loop)
         }
 
         for (int i = 0; i < eventCount; i++) {
-            bool found = false;
+            bool foundValid = false;
 
             for (auto &source : eventLoop->getHighPriorityQueue()) {
                 if (any_cast<EPollDescriptor *>(source->getDescriptor())->fd == events[i].data.fd) {
-                    source->setPolled(true);
-                    found = true;
+                    if (source->check(events[i].events)) {
+                        source->setPolled(true);
+                        foundValid = true;
+                    }
                 }
             }
 
-            if (found) {
+            if (foundValid) {
                 continue;
             }
 
             for (auto &source : eventLoop->getNormalPriorityQueue()) {
                 if (any_cast<EPollDescriptor *>(source->getDescriptor())->fd == events[i].data.fd) {
-                    source->setPolled(true);
-                    found = true;
+                    if (source->check(events[i].events)) {
+                        source->setPolled(true);
+                        foundValid = true;
+                    }
                 }
             }
 
-            if (found) {
+            if (foundValid) {
                 continue;
             }
 
-            // Remove sporious event
-            (void)epoll_ctl(eventLoop->getEpollFD(), EPOLL_CTL_DEL, events[i].data.fd, nullptr);
+            // Remove spurious event
+            epoll_ctl(eventLoop->getEpollFD(), EPOLL_CTL_DEL, events[i].data.fd, nullptr);
         }
 
         std::vector<std::shared_ptr<IEventSource>> eventsToRemove;
 
         for (auto &source : eventLoop->getHighPriorityQueue()) {
-            if (source->isPolled()) {
-                if (source->isReady()) {
-                    source->setReady(source->check());
-                }
-
-                if (source->isReady()) {
-                    if (!source->dispatch()) {
-                        eventsToRemove.emplace_back(source);
-                    }
-                } else {
+            if (source->isPolled() && source->isReady()) {
+                if (!source->dispatch()) {
                     eventsToRemove.emplace_back(source);
                 }
             }
         }
 
         for (auto &source : eventLoop->getNormalPriorityQueue()) {
-            if (source->isPolled()) {
-                if (source->isReady()) {
-                    source->setReady(source->check());
-                }
-
-                if (source->isReady()) {
-                    if (!source->dispatch()) {
-                        eventsToRemove.emplace_back(source);
-                    }
-                } else {
+            if (source->isPolled() && source->isReady()) {
+                if (!source->dispatch()) {
                     eventsToRemove.emplace_back(source);
                 }
             }
