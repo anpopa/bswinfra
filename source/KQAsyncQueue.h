@@ -83,11 +83,11 @@ public:
     {
         std::scoped_lock lk(m_mutex);
         m_queue.push(val);
-        return trigger();
+        return eventTrigger();
     }
 
 private:
-    int trigger()
+    int eventTrigger()
     {
         IEventSource::trigger();
 
@@ -97,7 +97,7 @@ private:
             return kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
         }
 
-        return 0;
+        return -1;
     }
 
 private:
