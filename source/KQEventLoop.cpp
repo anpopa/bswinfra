@@ -61,7 +61,7 @@ static void event_worker(void *event_loop)
     eventLoop->setRunning(true);
 
     timeout.tv_sec = eventLoop->m_pollInterval / 1000;
-    timeout.tv_nsec = (eventLoop->m_pollInterval % 1000) * 1000000;
+    timeout.tv_nsec = static_cast<long>((eventLoop->m_pollInterval % 1000) * 1000000);
 
     do {
         for (auto &source : eventLoop->getHighPriorityQueue()) {
@@ -206,13 +206,10 @@ auto KQEventLoop::addSource(shared_ptr<IEventSource> source, IEventSource::Prior
 
 auto KQEventLoop::removeSource(shared_ptr<IEventSource> source) -> int
 {
-    int status = 0;
-    int idx = 0;
-
     auto *d = any_cast<KEventDescriptor *>(source->getDescriptor());
 
     d->ev.flags = EV_DELETE;
-    status = kevent(m_kqFd, &d->ev, 1, nullptr, 0, nullptr);
+    auto status = kevent(m_kqFd, &d->ev, 1, nullptr, 0, nullptr);
     source->finalize();  // let source finalize before we remove reference
 
     if (source->getPriority() == IEventSource::Priority::High) {
