@@ -46,7 +46,7 @@ namespace bswi::event {
 EPUserEvent::EPUserEvent(const string& name, const function<bool()>& callback, Priority priority)
   : IUserEvent(name, callback, priority)
 {
-  auto eventCallback = [this, callback]() {
+  setDispatch([this, callback]() {
     uint64_t exp_cnt = 0;
     bool status = false;
     ssize_t sz;
@@ -61,16 +61,16 @@ EPUserEvent::EPUserEvent(const string& name, const function<bool()>& callback, P
     }
 
     return status;
-  }; // This is our event source dispatch function
+  }); // This is our event source dispatch function
 
-  auto finalizeCallback = [this]() {
+  setFinalize([this]() {
     if (m_epollDescriptor.fd > 0) {
       close(m_epollDescriptor.fd);
       m_epollDescriptor.fd = -1;
     }
-  };
+  });
 
-  auto userTrigger = [this]() {
+  setTrigger([this]() {
     const uint64_t cnt = 1;
     ssize_t len;
 
@@ -80,11 +80,7 @@ EPUserEvent::EPUserEvent(const string& name, const function<bool()>& callback, P
     }
 
     return true;
-  };
-
-  m_dispatch = eventCallback;
-  m_finalize = finalizeCallback;
-  m_trigger = userTrigger;
+  });
 
   if ((m_epollDescriptor.fd = eventfd(0, 0)) < 0) {
     throw bswi::except::CreateDescriptor();

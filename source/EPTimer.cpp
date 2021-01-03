@@ -46,7 +46,7 @@ namespace bswi::event {
 EPTimer::EPTimer(const string& name, const function<bool()>& callback, Priority priority)
   : ITimer(name, callback, priority)
 {
-  auto timerCallback = [this, callback]() {
+  setDispatch([this, callback]() {
     uint64_t exp_cnt = 0;
     bool status = false;
     ssize_t sz;
@@ -61,17 +61,14 @@ EPTimer::EPTimer(const string& name, const function<bool()>& callback, Priority 
     }
 
     return status;
-  }; // This is our event source dispatch function
+  }); // This is our event source dispatch function
 
-  auto finalizeCallback = [this]() {
+  setFinalize([this]() {
     if (m_epollDescriptor.fd > 0) {
       close(m_epollDescriptor.fd);
       m_epollDescriptor.fd = -1;
     }
-  };
-
-  m_dispatch = timerCallback;
-  m_finalize = finalizeCallback;
+  });
 
   if ((m_epollDescriptor.fd = timerfd_create(CLOCK_MONOTONIC, 0)) < 0) {
     throw bswi::except::CreateDescriptor();

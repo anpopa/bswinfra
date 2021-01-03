@@ -220,7 +220,7 @@ EPInotify::EPInotify(const string& name,
                      Priority priority)
   : IPathEvent(name, callback, flags, priority)
 {
-  auto eventCallback = [this, callback]() {
+  setDispatch([this, callback]() {
     char buf[sizeof(struct inotify_event) + PATH_MAX]
       __attribute__((aligned(__alignof__(struct inotify_event))));
     const struct inotify_event* event;
@@ -246,18 +246,15 @@ EPInotify::EPInotify(const string& name,
     } while (status);
 
     return status;
-  }; // This is our event source dispatch function
+  }); // This is our event source dispatch function
 
-  auto finalizeCallback = [this]() {
+  setFinalize([this]() {
     if (m_epollDescriptor.fd > 0) {
       close(m_epollDescriptor.fd);
       m_epollDescriptor.fd = -1;
     }
-  };
-
-  m_dispatch = eventCallback;
-  m_finalize = finalizeCallback;
-
+  });
+  
   if ((m_epollDescriptor.fd = inotify_init1(static_cast<int>(PF2IF(flags)))) < 0) {
     throw bswi::except::CreateDescriptor();
   }
