@@ -40,14 +40,14 @@ namespace bswi::event {
 KQUserEvent::KQUserEvent(const string& name, const function<bool()>& callback, Priority priority)
   : IUserEvent(name, callback, priority)
 {
-  auto finalizeCallback = [this]() {
+  setFinalize([this]() {
     if (m_keventDescriptor.kq != -1) {
       m_keventDescriptor.ev.flags = EV_DELETE;
       kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
     }
-  };
+  });
 
-  auto userTrigger = [this]() {
+  setTrigger([this]() {
     int status = -1;
 
     if (m_keventDescriptor.kq != -1) {
@@ -57,18 +57,13 @@ KQUserEvent::KQUserEvent(const string& name, const function<bool()>& callback, P
     }
 
     return (status >= 0);
-  };
-
-  m_dispatch = callback;
-  m_finalize = finalizeCallback;
-  m_trigger = userTrigger;
+  });
 
   m_keventDescriptor.kq = -1;
   m_keventDescriptor.fd = reinterpret_cast<uintptr_t>(this);
   m_keventDescriptor.enable = true;
 
   EV_SET(&m_keventDescriptor.ev, m_keventDescriptor.fd, EVFILT_USER, 0, NOTE_FFNOP, 0, nullptr);
-
   m_descriptor = &m_keventDescriptor;
 }
 

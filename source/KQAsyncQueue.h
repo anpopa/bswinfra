@@ -49,7 +49,7 @@ public:
                         IEventSource::Priority priority = IEventSource::Priority::Normal)
     : IAsyncQueue<T>(name, callback, priority)
   {
-    auto eventCallback = [this, callback]() {
+    IEventSource::setDispatch([this, callback]() {
       bool status = true;
 
       while (status && !m_queue.empty()) {
@@ -59,16 +59,16 @@ public:
       }
 
       return status;
-    }; // This is our event source dispatch function
+    }); // This is our event source dispatch function
 
-    auto finalizeCallback = [this]() {
+    IEventSource::setFinalize([this]() {
       if (m_keventDescriptor.kq != -1) {
         m_keventDescriptor.ev.flags = EV_DELETE;
         kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
       }
-    };
+    });
 
-    auto eventTrigger = [this]() {
+    IEventSource::setTrigger([this]() {
       int status = -1;
 
       if (m_keventDescriptor.kq != -1) {
@@ -77,18 +77,13 @@ public:
         status = kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
       }
       return (status >= 0);
-    };
-
-    IEventSource::m_dispatch = eventCallback;
-    IEventSource::m_finalize = finalizeCallback;
-    IEventSource::m_trigger = eventTrigger;
+    });
 
     m_keventDescriptor.kq = -1;
     m_keventDescriptor.fd = reinterpret_cast<uintptr_t>(this);
     m_keventDescriptor.enable = true;
 
     EV_SET(&m_keventDescriptor.ev, m_keventDescriptor.fd, EVFILT_USER, 0, NOTE_FFNOP, 0, nullptr);
-
     IEventSource::m_descriptor = &m_keventDescriptor;
   }
 

@@ -61,9 +61,9 @@ public:
     m_fd = fd;
     m_events = events;
     m_priority = priority;
-    m_dispatch = callback;
-    m_prepare = []() { return true; };
-    m_check = [](int) { return true; };
+    setDispatch(callback);
+    setPrepare([]() { return true; });
+    setCheck([](int) { return true; });
   }
 
   virtual void lateSetup(const std::function<bool()>& callback,
@@ -74,16 +74,10 @@ public:
     m_fd = fd;
     m_events = events;
     m_priority = priority;
-    m_dispatch = callback;
-    m_prepare = []() { return true; };
-    m_check = [](int) { return true; };
+    setDispatch(callback);
+    setPrepare([]() { return true; });
+    setCheck([](int) { return true; });
   }
-
-  [[maybe_unused]] void setPrepare(std::function<bool()>& callback) { m_prepare = callback; }
-
-  [[maybe_unused]] void setCheck(std::function<bool(int)>& callback) { m_check = callback; }
-
-  [[maybe_unused]] void setFinalize(std::function<void()>& callback) { m_finalize = callback; }
 
 public:
   IPollable() = delete;

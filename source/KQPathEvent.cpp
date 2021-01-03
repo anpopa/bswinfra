@@ -156,7 +156,7 @@ KQPathEvent::KQPathEvent(const string& name,
                          Priority priority)
   : IPathEvent(name, callback, flags, priority)
 {
-  auto eventCallback = [this, callback]() {
+  setDispatch([this, callback]() {
     bool status = true;
     int eventCount;
 
@@ -171,18 +171,16 @@ KQPathEvent::KQPathEvent(const string& name,
     }
 
     return status;
-  }; // This is our event source dispatch function
+  }); // This is our event source dispatch function
 
-  auto finalizeCallback = [this]() {
+  setFinalize([this]() {
     if (m_keventDescriptor.kq != -1) {
       m_keventDescriptor.ev.flags = EV_DELETE;
       kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
     }
-  };
+  });
 
   m_flags = flags;
-  m_dispatch = eventCallback;
-  m_finalize = finalizeCallback;
   m_keventDescriptor.kq = -1;
   m_keventDescriptor.enable = true;
 
@@ -192,7 +190,6 @@ KQPathEvent::KQPathEvent(const string& name,
   }
 
   EV_SET(&m_keventDescriptor.ev, m_keventDescriptor.fd, EVFILT_READ, 0, 0, 0, nullptr);
-
   m_descriptor = &m_keventDescriptor;
 }
 

@@ -42,13 +42,14 @@ class ITimer : public IEventSource
 {
 public:
   explicit ITimer(const std::string& name,
-                  const std::function<bool()>&,
+                  const std::function<bool()>& callback,
                   Priority priority = Priority::Normal)
   {
     m_name = name;
     m_priority = priority;
-    m_prepare = []() { return true; };
-    m_check = [](int) { return true; };
+    setDispatch(callback);
+    setPrepare([]() { return true; });
+    setCheck([](int) { return true; });
   }
 
   virtual auto start(uint64_t usec, bool repeat) -> int = 0;

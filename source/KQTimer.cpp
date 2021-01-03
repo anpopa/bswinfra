@@ -40,13 +40,11 @@ using std::string;
 KQTimer::KQTimer(const string& name, const function<bool()>& callback, Priority priority)
   : ITimer(name, callback, priority)
 {
-  m_dispatch = callback;
   m_keventDescriptor.kq = -1;
   m_keventDescriptor.fd = reinterpret_cast<uintptr_t>(this);
   m_keventDescriptor.enable = false;
 
   EV_SET(&m_keventDescriptor.ev, m_keventDescriptor.fd, EVFILT_TIMER, 0, 0, 0, nullptr);
-
   m_descriptor = &m_keventDescriptor;
 }
 

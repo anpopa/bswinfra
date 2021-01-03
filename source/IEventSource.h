@@ -104,13 +104,30 @@ public:
   }
 
 protected:
+  [[maybe_unused]] void setPrepare(const std::function<bool()>& callback) { m_prepare = callback; }
+
+  [[maybe_unused]] void setCheck(const std::function<bool(int)>& callback) { m_check = callback; }
+
+  [[maybe_unused]] void setDispatch(const std::function<bool()>& callback)
+  {
+    m_dispatch = callback;
+  }
+
+  [[maybe_unused]] void setFinalize(const std::function<void()>& callback)
+  {
+    m_finalize = callback;
+  }
+
+  [[maybe_unused]] void setTrigger(const std::function<bool()>& callback) { m_trigger = callback; }
+
+protected:
   Priority m_priority = Priority::Normal;
   std::string m_name = "noname";
   std::any m_descriptor;
   bool m_ready = false;  // Will only be updated on event loop
   bool m_polled = false; // Will only be updated on event loop
 
-protected:
+private:
   std::function<bool()> m_prepare = nullptr;         // Called before event sources are polled
   std::function<bool(int events)> m_check = nullptr; // Called after events sources are polled
   std::function<bool()> m_dispatch = nullptr;        // Called to dispatch the event source
