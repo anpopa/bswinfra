@@ -68,7 +68,7 @@ void EPUserEvent::lateSetup()
 
       do {
         if (m_callback != nullptr) {
-          status = callback();
+          status = m_callback();
         } else {
           status = true;
         }
