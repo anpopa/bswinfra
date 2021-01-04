@@ -46,7 +46,18 @@ namespace bswi::event {
 EPUserEvent::EPUserEvent(const string& name, const function<bool()>& callback, Priority priority)
   : IUserEvent(name, callback, priority)
 {
-  setDispatch([this, callback]() {
+  lateSetup();
+}
+
+EPUserEvent::EPUserEvent(const string& name, Priority priority)
+  : IUserEvent(name, priority)
+{
+  lateSetup();
+}
+
+void EPUserEvent::lateSetup()
+{
+  setDispatch([this]() {
     uint64_t exp_cnt = 0;
     bool status = false;
     ssize_t sz;
@@ -56,7 +67,11 @@ EPUserEvent::EPUserEvent(const string& name, const function<bool()>& callback, P
       int i = 1;
 
       do {
-        status = callback();
+        if (m_callback != nullptr) {
+          status = callback();
+        } else {
+          status = true;
+        }
       } while ((i++ < exp_cnt) && status);
     }
 

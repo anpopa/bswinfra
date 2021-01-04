@@ -40,6 +40,18 @@ namespace bswi::event {
 KQUserEvent::KQUserEvent(const string& name, const function<bool()>& callback, Priority priority)
   : IUserEvent(name, callback, priority)
 {
+  lateSetup();
+}
+
+KQUserEvent::KQUserEvent(const string& name, Priority priority)
+  : IUserEvent(name, priority)
+{
+  lateSetup();
+}
+
+void KQUserEvent::lateSetup()
+{
+  setDispatch(m_callback);
   setFinalize([this]() {
     if (m_keventDescriptor.kq != -1) {
       m_keventDescriptor.ev.flags = EV_DELETE;
