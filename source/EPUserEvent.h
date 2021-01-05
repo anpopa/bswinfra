@@ -43,8 +43,7 @@ public:
   explicit EPUserEvent(const std::string& name,
                        const std::function<bool()>& callback,
                        Priority priority = Priority::Normal);
-  explicit EPUserEvent(const std::string& name,
-                       Priority priority = Priority::Normal);
+  explicit EPUserEvent(const std::string& name, Priority priority = Priority::Normal);
   ~EPUserEvent();
 
 private:

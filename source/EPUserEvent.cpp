@@ -55,7 +55,8 @@ EPUserEvent::EPUserEvent(const string& name, Priority priority)
   lateSetup();
 }
 
-void EPUserEvent::lateSetup()
+void
+EPUserEvent::lateSetup()
 {
   setDispatch([this]() {
     uint64_t exp_cnt = 0;

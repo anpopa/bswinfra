@@ -49,9 +49,16 @@ KQUserEvent::KQUserEvent(const string& name, Priority priority)
   lateSetup();
 }
 
-void KQUserEvent::lateSetup()
+void
+KQUserEvent::lateSetup()
 {
-  setDispatch(m_callback);
+  setDispatch([this]() {
+    if (m_callback != nullptr) {
+      return m_callback();
+    }
+    return true;
+  });
+
   setFinalize([this]() {
     if (m_keventDescriptor.kq != -1) {
       m_keventDescriptor.ev.flags = EV_DELETE;

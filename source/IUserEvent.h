@@ -42,7 +42,7 @@ class IUserEvent : public IEventSource
 {
 public:
   explicit IUserEvent(const std::string& name,
-                      const std::function<bool()> &callback,
+                      const std::function<bool()>& callback,
                       Priority priority = Priority::Normal)
   {
     m_name = name;
@@ -52,8 +52,7 @@ public:
     setCheck([](int) { return true; });
   }
 
-  explicit IUserEvent(const std::string& name,
-                      Priority priority = Priority::Normal)
+  explicit IUserEvent(const std::string& name, Priority priority = Priority::Normal)
   {
     m_name = name;
     m_priority = priority;
@@ -61,10 +60,7 @@ public:
     setCheck([](int) { return true; });
   }
 
-  void setCallback(const std::function<bool()> &callback)
-  {
-    m_callback = callback;
-  }
+  void setCallback(const std::function<bool()>& callback) { m_callback = callback; }
 
 protected:
   std::function<bool()> m_callback;
