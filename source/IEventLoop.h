@@ -39,6 +39,7 @@
 #include <vector>
 
 #include "IEventSource.h"
+#include "SafeList.h"
 
 namespace bswi::event {
 
@@ -56,31 +57,36 @@ public:
 
   [[nodiscard]] bool ownThread() const { return m_ownThread; }
 
-  virtual int addSource(std::shared_ptr<IEventSource> source, IEventSource::Priority priority) = 0;
+  virtual int addSource(const std::shared_ptr<IEventSource>& source,
+                        IEventSource::Priority priority) = 0;
 
-  virtual int removeSource(std::shared_ptr<IEventSource> source) = 0;
+  virtual int removeSource(const std::shared_ptr<IEventSource>& source) = 0;
   virtual int removeSource(const std::string& sourceName) = 0;
   virtual void triggerSource(const std::string& sourceName) = 0;
   virtual void start() = 0;
   virtual void stop() = 0;
 
-  std::vector<std::shared_ptr<IEventSource>>& getNormalPriorityQueue()
+  bswi::util::SafeList<std::shared_ptr<IEventSource>>& getNormalPriorityQueue()
   {
-    return m_normalPriorityQueue;
+    return m_normalPriority;
   }
-
-  std::vector<std::shared_ptr<IEventSource>>& getHighPriorityQueue() { return m_highPriorityQueue; }
+  bswi::util::SafeList<std::shared_ptr<IEventSource>>& getHighPriorityQueue()
+  {
+    return m_highPriority;
+  }
 
 public:
   const std::size_t m_max_events = 1024;
   std::size_t m_pollInterval;
 
 protected:
-  std::vector<std::shared_ptr<IEventSource>> m_normalPriorityQueue;
-  std::vector<std::shared_ptr<IEventSource>> m_highPriorityQueue;
   std::atomic<bool> m_running = false;
   std::string m_name;
   bool m_ownThread;
+
+private:
+  bswi::util::SafeList<std::shared_ptr<IEventSource>> m_normalPriority{ "normalPriorityQueue" };
+  bswi::util::SafeList<std::shared_ptr<IEventSource>> m_highPriority{ "highPriorityQueue" };
 };
 
 } // namespace bswi::event

@@ -65,15 +65,19 @@ event_worker(void* event_loop)
   timeout.tv_nsec = static_cast<long>((eventLoop->m_pollInterval % 1000) * 1000000);
 
   do {
-    for (auto& source : eventLoop->getHighPriorityQueue()) {
-      source->setReady(source->prepare());
-      source->setPolled(false);
-    }
+    // Commit any changes to our lists during last loop
+    eventLoop->getHighPriorityQueue().commit();
+    eventLoop->getNormalPriorityQueue().commit();
 
-    for (auto& source : eventLoop->getNormalPriorityQueue()) {
+    eventLoop->getHighPriorityQueue().foreach ([](const std::shared_ptr<IEventSource>& source) {
       source->setReady(source->prepare());
       source->setPolled(false);
-    }
+    });
+
+    eventLoop->getNormalPriorityQueue().foreach ([](const std::shared_ptr<IEventSource>& source) {
+      source->setReady(source->prepare());
+      source->setPolled(false);
+    });
 
     eventCount =
       kevent(eventLoop->getKqueue(), nullptr, 0, events, eventLoop->m_max_events, &timeout);
@@ -89,27 +93,29 @@ event_worker(void* event_loop)
     for (int i = 0; i < eventCount; i++) {
       bool foundValid = false;
 
-      for (auto& source : eventLoop->getHighPriorityQueue()) {
-        if (any_cast<KEventDescriptor*>(source->getDescriptor())->ev.ident == events[i].ident) {
-          if (source->check(events[i].flags)) {
-            source->setPolled(true);
-            foundValid = true;
+      eventLoop->getHighPriorityQueue().foreach (
+        [i, &events, &foundValid](const std::shared_ptr<IEventSource>& source) {
+          if (any_cast<EPollDescriptor*>(source->getDescriptor())->fd == events[i].data.fd) {
+            if (source->check(events[i].events)) {
+              source->setPolled(true);
+              foundValid = true;
+            }
           }
-        }
-      }
+        });
 
       if (foundValid) {
         continue;
       }
 
-      for (auto& source : eventLoop->getNormalPriorityQueue()) {
-        if (any_cast<KEventDescriptor*>(source->getDescriptor())->ev.ident == events[i].ident) {
-          if (source->check(events[i].flags)) {
-            source->setPolled(true);
-            foundValid = true;
+      eventLoop->getNormalPriorityQueue().foreach (
+        [i, &events, &foundValid](const std::shared_ptr<IEventSource>& source) {
+          if (any_cast<EPollDescriptor*>(source->getDescriptor())->fd == events[i].data.fd) {
+            if (source->check(events[i].events)) {
+              source->setPolled(true);
+              foundValid = true;
+            }
           }
-        }
-      }
+        });
 
       if (foundValid) {
         continue;
@@ -120,29 +126,23 @@ event_worker(void* event_loop)
       kevent(eventLoop->getKqueue(), &events[i], 1, nullptr, 0, nullptr);
     }
 
-    std::vector<std::shared_ptr<IEventSource>> eventsToRemove;
-
-    for (auto& source : eventLoop->getHighPriorityQueue()) {
-      if (source->isPolled() && source->isReady()) {
-        if (!source->dispatch()) {
-          eventsToRemove.emplace_back(source);
+    eventLoop->getHighPriorityQueue().foreach (
+      [eventLoop](const std::shared_ptr<IEventSource>& source) {
+        if (source->isPolled() && source->isReady()) {
+          if (!source->dispatch()) {
+            eventLoop->getHighPriorityQueue().remove(source);
+          }
         }
-      }
-    }
+      });
 
-    for (auto& source : eventLoop->getNormalPriorityQueue()) {
-      if (source->isPolled() && source->isReady()) {
-        if (!source->dispatch()) {
-          eventsToRemove.emplace_back(source);
+    eventLoop->getNormalPriorityQueue().foreach (
+      [eventLoop](const std::shared_ptr<IEventSource>& source) {
+        if (source->isPolled() && source->isReady()) {
+          if (!source->dispatch()) {
+            eventLoop->getNormalPriorityQueue().remove(source);
+          }
         }
-      }
-    }
-
-    // Remove all events marked to be cleaned
-    for (auto& victim : eventsToRemove) {
-      eventLoop->removeSource(victim);
-    }
-    eventsToRemove.clear();
+      });
   } while (true);
 
   eventLoop->setRunning(false);
@@ -167,12 +167,12 @@ KQEventLoop::~KQEventLoop()
 }
 
 auto
-KQEventLoop::addSource(shared_ptr<IEventSource> source, IEventSource::Priority priority) -> int
+KQEventLoop::addSource(const shared_ptr<IEventSource>& source, IEventSource::Priority priority)
+  -> int
 {
   auto* d = any_cast<KEventDescriptor*>(source->getDescriptor());
 
   d->kq = m_kqFd;
-
   if (d->enable) {
     d->ev.flags = EV_ADD | EV_CLEAR | EV_ENABLE | EV_EOF;
   }
@@ -180,24 +180,19 @@ KQEventLoop::addSource(shared_ptr<IEventSource> source, IEventSource::Priority p
   if (priority != IEventSource::Priority::Normal) {
     source->setPriority(priority);
   }
-
   if (source->getPriority() == IEventSource::Priority::High) {
-    std::scoped_lock lk(m_hpQueueMutex);
-    m_highPriorityQueue.push_back(source);
-
+    getHighPriorityQueue().append(source);
     if (d->enable) {
       if (kevent(m_kqFd, &d->ev, 1, nullptr, 0, nullptr) == -1) {
-        m_highPriorityQueue.pop_back();
+        getHighPriorityQueue().remove(source);
         return -1;
       }
     }
   } else {
-    std::scoped_lock lk(m_npQueueMutex);
-    m_normalPriorityQueue.push_back(source);
-
+    getNormalPriorityQueue().append(source);
     if (d->enable) {
       if (kevent(m_kqFd, &d->ev, 1, nullptr, 0, nullptr) == -1) {
-        m_normalPriorityQueue.pop_back();
+        getNormalPriorityQueue().remove(source);
         return -1;
       }
     }
@@ -207,7 +202,7 @@ KQEventLoop::addSource(shared_ptr<IEventSource> source, IEventSource::Priority p
 }
 
 auto
-KQEventLoop::removeSource(shared_ptr<IEventSource> source) -> int
+KQEventLoop::removeSource(const shared_ptr<IEventSource>& source) -> int
 {
   auto* d = any_cast<KEventDescriptor*>(source->getDescriptor());
 
@@ -216,19 +211,9 @@ KQEventLoop::removeSource(shared_ptr<IEventSource> source) -> int
   source->finalize(); // let source finalize before we remove reference
 
   if (source->getPriority() == IEventSource::Priority::High) {
-    std::scoped_lock lk(m_hpQueueMutex);
-    auto it = find(m_highPriorityQueue.begin(), m_highPriorityQueue.end(), source);
-
-    if (it != m_highPriorityQueue.end()) {
-      m_highPriorityQueue.erase(it);
-    }
+    getHighPriorityQueue().remove(source);
   } else {
-    std::scoped_lock lk(m_npQueueMutex);
-    auto it = find(m_normalPriorityQueue.begin(), m_normalPriorityQueue.end(), source);
-
-    if (it != m_normalPriorityQueue.end()) {
-      m_normalPriorityQueue.erase(it);
-    }
+    getNormalPriorityQueue().remove(source);
   }
 
   return status;
@@ -237,35 +222,46 @@ KQEventLoop::removeSource(shared_ptr<IEventSource> source) -> int
 auto
 KQEventLoop::removeSource(const string& sourceName) -> int
 {
-  for (auto& source : m_highPriorityQueue) {
-    if (source->getName() == sourceName) {
-      return removeSource(source);
-    }
+  bool found = false;
+  int status = -1;
+
+  getHighPriorityQueue().foreach (
+    [this, &status, &found, &sourceName](const std::shared_ptr<IEventSource>& source) {
+      if (source->getName() == sourceName) {
+        status = removeSource(source);
+        found = true;
+      }
+    });
+
+  if (found) {
+    return status;
   }
 
-  for (auto& source : m_normalPriorityQueue) {
-    if (source->getName() == sourceName) {
-      return removeSource(source);
-    }
-  }
+  getNormalPriorityQueue().foreach (
+    [this, &status, &found, &sourceName](const std::shared_ptr<IEventSource>& source) {
+      if (source->getName() == sourceName) {
+        status = removeSource(source);
+        found = true;
+      }
+    });
 
-  return -1;
+  return status;
 }
 
 void
 KQEventLoop::triggerSource(const string& sourceName)
 {
-  for (auto& source : m_highPriorityQueue) {
+  getHighPriorityQueue().foreach ([&sourceName](const std::shared_ptr<IEventSource>& source) {
     if (source->getName() == sourceName) {
       source->trigger();
     }
-  }
+  });
 
-  for (auto& source : m_normalPriorityQueue) {
+  getNormalPriorityQueue().foreach ([&sourceName](const std::shared_ptr<IEventSource>& source) {
     if (source->getName() == sourceName) {
       source->trigger();
     }
-  }
+  });
 }
 
 void

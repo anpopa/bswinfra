@@ -33,8 +33,8 @@
 #include "EPEventLoop.h"
 #include "EPTypes.h"
 #include "Exceptions.h"
+#include "Logger.h"
 
-#include <cstdlib>
 #include <thread>
 #include <unistd.h>
 
@@ -62,15 +62,19 @@ event_worker(void* event_loop)
   eventLoop->setRunning(true);
 
   do {
-    for (auto& source : eventLoop->getHighPriorityQueue()) {
-      source->setReady(source->prepare());
-      source->setPolled(false);
-    }
+    // Commit any changes to our lists during last loop
+    eventLoop->getHighPriorityQueue().commit();
+    eventLoop->getNormalPriorityQueue().commit();
 
-    for (auto& source : eventLoop->getNormalPriorityQueue()) {
+    eventLoop->getHighPriorityQueue().foreach ([](const std::shared_ptr<IEventSource>& source) {
       source->setReady(source->prepare());
       source->setPolled(false);
-    }
+    });
+
+    eventLoop->getNormalPriorityQueue().foreach ([](const std::shared_ptr<IEventSource>& source) {
+      source->setReady(source->prepare());
+      source->setPolled(false);
+    });
 
     eventCount = epoll_wait(
       eventLoop->getEpollFD(), events, eventLoop->m_max_events, eventLoop->m_pollInterval);
@@ -86,27 +90,29 @@ event_worker(void* event_loop)
     for (int i = 0; i < eventCount; i++) {
       bool foundValid = false;
 
-      for (auto& source : eventLoop->getHighPriorityQueue()) {
-        if (any_cast<EPollDescriptor*>(source->getDescriptor())->fd == events[i].data.fd) {
-          if (source->check(events[i].events)) {
-            source->setPolled(true);
-            foundValid = true;
+      eventLoop->getHighPriorityQueue().foreach (
+        [i, &events, &foundValid](const std::shared_ptr<IEventSource>& source) {
+          if (any_cast<EPollDescriptor*>(source->getDescriptor())->fd == events[i].data.fd) {
+            if (source->check(events[i].events)) {
+              source->setPolled(true);
+              foundValid = true;
+            }
           }
-        }
-      }
+        });
 
       if (foundValid) {
         continue;
       }
 
-      for (auto& source : eventLoop->getNormalPriorityQueue()) {
-        if (any_cast<EPollDescriptor*>(source->getDescriptor())->fd == events[i].data.fd) {
-          if (source->check(events[i].events)) {
-            source->setPolled(true);
-            foundValid = true;
+      eventLoop->getNormalPriorityQueue().foreach (
+        [i, &events, &foundValid](const std::shared_ptr<IEventSource>& source) {
+          if (any_cast<EPollDescriptor*>(source->getDescriptor())->fd == events[i].data.fd) {
+            if (source->check(events[i].events)) {
+              source->setPolled(true);
+              foundValid = true;
+            }
           }
-        }
-      }
+        });
 
       if (foundValid) {
         continue;
@@ -116,29 +122,23 @@ event_worker(void* event_loop)
       epoll_ctl(eventLoop->getEpollFD(), EPOLL_CTL_DEL, events[i].data.fd, nullptr);
     }
 
-    std::vector<std::shared_ptr<IEventSource>> eventsToRemove;
-
-    for (auto& source : eventLoop->getHighPriorityQueue()) {
-      if (source->isPolled() && source->isReady()) {
-        if (!source->dispatch()) {
-          eventsToRemove.emplace_back(source);
+    eventLoop->getHighPriorityQueue().foreach (
+      [eventLoop](const std::shared_ptr<IEventSource>& source) {
+        if (source->isPolled() && source->isReady()) {
+          if (!source->dispatch()) {
+            eventLoop->getHighPriorityQueue().remove(source);
+          }
         }
-      }
-    }
+      });
 
-    for (auto& source : eventLoop->getNormalPriorityQueue()) {
-      if (source->isPolled() && source->isReady()) {
-        if (!source->dispatch()) {
-          eventsToRemove.emplace_back(source);
+    eventLoop->getNormalPriorityQueue().foreach (
+      [eventLoop](const std::shared_ptr<IEventSource>& source) {
+        if (source->isPolled() && source->isReady()) {
+          if (!source->dispatch()) {
+            eventLoop->getNormalPriorityQueue().remove(source);
+          }
         }
-      }
-    }
-
-    // Remove all events marked to be cleaned
-    for (auto& victim : eventsToRemove) {
-      eventLoop->removeSource(victim);
-    }
-    eventsToRemove.clear();
+      });
   } while (true);
 
   eventLoop->setRunning(false);
@@ -163,7 +163,8 @@ EPEventLoop::~EPEventLoop()
 }
 
 auto
-EPEventLoop::addSource(shared_ptr<IEventSource> source, IEventSource::Priority priority) -> int
+EPEventLoop::addSource(const shared_ptr<IEventSource>& source, IEventSource::Priority priority)
+  -> int
 {
   int fd = any_cast<EPollDescriptor*>(source->getDescriptor())->fd;
   struct epoll_event* ev = &any_cast<EPollDescriptor*>(source->getDescriptor())->ev;
@@ -171,21 +172,16 @@ EPEventLoop::addSource(shared_ptr<IEventSource> source, IEventSource::Priority p
   if (priority != IEventSource::Priority::Normal) {
     source->setPriority(priority);
   }
-
   if (source->getPriority() == IEventSource::Priority::High) {
-    std::scoped_lock lk(m_hpQueueMutex);
-
-    m_highPriorityQueue.push_back(source);
+    getHighPriorityQueue().append(source);
     if (epoll_ctl(m_epollFd, EPOLL_CTL_ADD, fd, ev) == -1) {
-      m_highPriorityQueue.pop_back();
+      getHighPriorityQueue().remove(source);
       return -1;
     }
   } else {
-    std::scoped_lock lk(m_npQueueMutex);
-
-    m_normalPriorityQueue.push_back(source);
+    getNormalPriorityQueue().append(source);
     if (epoll_ctl(m_epollFd, EPOLL_CTL_ADD, fd, ev) == -1) {
-      m_normalPriorityQueue.pop_back();
+      getNormalPriorityQueue().remove(source);
       return -1;
     }
   }
@@ -194,31 +190,18 @@ EPEventLoop::addSource(shared_ptr<IEventSource> source, IEventSource::Priority p
 }
 
 auto
-EPEventLoop::removeSource(shared_ptr<IEventSource> source) -> int
+EPEventLoop::removeSource(const shared_ptr<IEventSource>& source) -> int
 {
-  int status = 0;
-  int idx = 0;
-
   int fd = any_cast<EPollDescriptor*>(source->getDescriptor())->fd;
   struct epoll_event* ev = &any_cast<EPollDescriptor*>(source->getDescriptor())->ev;
 
-  status = epoll_ctl(m_epollFd, EPOLL_CTL_DEL, fd, ev);
+  auto status = epoll_ctl(m_epollFd, EPOLL_CTL_DEL, fd, ev);
   source->finalize(); // let source finalize before we remove reference
 
   if (source->getPriority() == IEventSource::Priority::High) {
-    std::scoped_lock lk(m_hpQueueMutex);
-    auto it = find(m_highPriorityQueue.begin(), m_highPriorityQueue.end(), source);
-
-    if (it != m_highPriorityQueue.end()) {
-      m_highPriorityQueue.erase(it);
-    }
+    getHighPriorityQueue().remove(source);
   } else {
-    std::scoped_lock lk(m_npQueueMutex);
-    auto it = find(m_normalPriorityQueue.begin(), m_normalPriorityQueue.end(), source);
-
-    if (it != m_normalPriorityQueue.end()) {
-      m_normalPriorityQueue.erase(it);
-    }
+    getNormalPriorityQueue().remove(source);
   }
 
   return status;
@@ -227,35 +210,46 @@ EPEventLoop::removeSource(shared_ptr<IEventSource> source) -> int
 auto
 EPEventLoop::removeSource(const string& sourceName) -> int
 {
-  for (auto& source : m_highPriorityQueue) {
-    if (source->getName() == sourceName) {
-      return removeSource(source);
-    }
+  bool found = false;
+  int status = -1;
+
+  getHighPriorityQueue().foreach (
+    [this, &status, &found, &sourceName](const std::shared_ptr<IEventSource>& source) {
+      if (source->getName() == sourceName) {
+        status = removeSource(source);
+        found = true;
+      }
+    });
+
+  if (found) {
+    return status;
   }
 
-  for (auto& source : m_normalPriorityQueue) {
-    if (source->getName() == sourceName) {
-      return removeSource(source);
-    }
-  }
+  getNormalPriorityQueue().foreach (
+    [this, &status, &found, &sourceName](const std::shared_ptr<IEventSource>& source) {
+      if (source->getName() == sourceName) {
+        status = removeSource(source);
+        found = true;
+      }
+    });
 
-  return -1;
+  return status;
 }
 
 void
 EPEventLoop::triggerSource(const string& sourceName)
 {
-  for (auto& source : m_highPriorityQueue) {
+  getHighPriorityQueue().foreach ([&sourceName](const std::shared_ptr<IEventSource>& source) {
     if (source->getName() == sourceName) {
       source->trigger();
     }
-  }
+  });
 
-  for (auto& source : m_normalPriorityQueue) {
+  getNormalPriorityQueue().foreach ([&sourceName](const std::shared_ptr<IEventSource>& source) {
     if (source->getName() == sourceName) {
       source->trigger();
     }
-  }
+  });
 }
 
 void

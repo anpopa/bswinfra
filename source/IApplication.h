@@ -53,10 +53,10 @@ public:
     m_mainEventLoop = std::make_unique<EventLoop>(name, 1000, false);
   }
 
-  void addEventSource(std::shared_ptr<IEventSource> source,
+  void addEventSource(const std::shared_ptr<IEventSource>& source,
                       IEventSource::Priority priority = IEventSource::Priority::Normal)
   {
-    m_mainEventLoop->addSource(std::move(source), priority);
+    m_mainEventLoop->addSource(source, priority);
   }
 
   auto remEventSource(const std::string& sourceName) -> int
