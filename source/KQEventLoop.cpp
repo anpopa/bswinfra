@@ -51,7 +51,8 @@ event_worker(void* event_loop)
 {
   auto* eventLoop = reinterpret_cast<KQEventLoop*>(event_loop);
   struct kevent events[eventLoop->m_max_events];
-  struct timespec timeout = { 0 };
+  struct timespec timeout
+  {};
   int eventCount;
 
   if (eventLoop->isStarted()) {
@@ -95,8 +96,8 @@ event_worker(void* event_loop)
 
       eventLoop->getHighPriorityQueue().foreach (
         [i, &events, &foundValid](const std::shared_ptr<IEventSource>& source) {
-          if (any_cast<EPollDescriptor*>(source->getDescriptor())->fd == events[i].data.fd) {
-            if (source->check(events[i].events)) {
+          if (any_cast<KEventDescriptor*>(source->getDescriptor())->ev.ident == events[i].ident) {
+            if (source->check(events[i].flags)) {
               source->setPolled(true);
               foundValid = true;
             }
@@ -109,8 +110,8 @@ event_worker(void* event_loop)
 
       eventLoop->getNormalPriorityQueue().foreach (
         [i, &events, &foundValid](const std::shared_ptr<IEventSource>& source) {
-          if (any_cast<EPollDescriptor*>(source->getDescriptor())->fd == events[i].data.fd) {
-            if (source->check(events[i].events)) {
+          if (any_cast<KEventDescriptor*>(source->getDescriptor())->ev.ident == events[i].ident) {
+            if (source->check(events[i].flags)) {
               source->setPolled(true);
               foundValid = true;
             }
