@@ -259,7 +259,7 @@ auto
 KeyFile::getSection(const string& sectionName, int id) -> optional<Section>
 {
   for (auto section : m_sections) {
-    if ((section.name == sectionName) && (section.id == id)) {
+    if ((section.name == sectionName) && (id < 0 ? true : (section.id == id))) {
       return optional<reference_wrapper<Section>>{ section };
     }
   }
@@ -271,9 +271,8 @@ auto
 KeyFile::getProperties(const string& sectionName, int id) -> vector<Property>
 {
   vector<Property> properties;
-
   for (auto section : m_sections) {
-    if ((section.name == sectionName) && (section.id == id)) {
+    if ((section.name == sectionName) && (id < 0 ? true : (section.id == id))) {
       properties.insert(end(properties), begin(section.properties), end(section.properties));
     }
   }
@@ -285,7 +284,7 @@ auto
 KeyFile::getProperty(const string& sectionName, int id, const string& key) -> optional<Property>
 {
   for (auto section : m_sections) {
-    if ((section.name == sectionName) && (section.id == id)) {
+    if ((section.name == sectionName) && (id < 0 ? true : (section.id == id))) {
       return section.getProperty(key);
     }
   }
@@ -297,7 +296,7 @@ auto
 KeyFile::getPropertyValue(const string& sectionName, int id, const string& key) -> optional<string>
 {
   for (auto section : m_sections) {
-    if ((section.name == sectionName) && (section.id == id)) {
+    if ((section.name == sectionName) && (id < 0 ? true : (section.id == id))) {
       return section.getValue(key);
     }
   }
