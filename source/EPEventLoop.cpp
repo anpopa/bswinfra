@@ -126,7 +126,7 @@ event_worker(void* event_loop)
       [eventLoop](const std::shared_ptr<IEventSource>& source) {
         if (source->isPolled() && source->isReady()) {
           if (!source->dispatch()) {
-            eventLoop->getHighPriorityQueue().remove(source);
+            eventLoop->removeSource(source);
           }
         }
       });
@@ -135,7 +135,7 @@ event_worker(void* event_loop)
       [eventLoop](const std::shared_ptr<IEventSource>& source) {
         if (source->isPolled() && source->isReady()) {
           if (!source->dispatch()) {
-            eventLoop->getNormalPriorityQueue().remove(source);
+            eventLoop->removeSource(source);
           }
         }
       });
