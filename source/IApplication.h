@@ -52,7 +52,7 @@ public:
     Logger::getInstance()->registerApplication(name, description);
     m_mainEventLoop = std::make_unique<EventLoop>(name, 1000, false);
   }
-  ~IApplication() = default;
+  virtual ~IApplication() { m_mainEventLoop.reset(); }
 
   void addEventSource(const std::shared_ptr<IEventSource>& source,
                       IEventSource::Priority priority = IEventSource::Priority::Normal)
