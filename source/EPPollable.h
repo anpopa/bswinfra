@@ -48,7 +48,7 @@ public:
   explicit EPPollable(const std::string& name)
     : IPollable(name)
   {}
-  
+
   virtual ~EPPollable() = default;
 
   void lateSetup(const std::function<bool()>& callback,

@@ -41,17 +41,17 @@ class KQPollable : public IPollable
 {
 public:
   explicit KQPollable(const std::string& name,
-             const std::function<bool()>& callback,
-             int fd,
-             int events,
-             Priority priority = Priority::Normal);
+                      const std::function<bool()>& callback,
+                      int fd,
+                      int events,
+                      Priority priority = Priority::Normal);
 
   explicit KQPollable(const std::string& name)
     : IPollable(name)
   {}
 
   virtual ~KQPollable() = default;
-  
+
   void lateSetup(const std::function<bool()>& callback,
                  int fd,
                  int events,

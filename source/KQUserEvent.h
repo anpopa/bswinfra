@@ -43,7 +43,7 @@ public:
   explicit KQUserEvent(const std::string& name,
                        const std::function<bool()>& callback,
                        Priority priority = Priority::Normal);
-  
+
   explicit KQUserEvent(const std::string& name, Priority priority = Priority::Normal);
 
   virtual ~KQUserEvent() = default;

@@ -64,7 +64,7 @@ public:
   {
     return m_mainEventLoop->removeSource(sourceName);
   }
-  
+
   auto remEventSource(const std::shared_ptr<IEventSource>& source) -> int
   {
     return m_mainEventLoop->removeSource(source);
