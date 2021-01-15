@@ -100,7 +100,7 @@ public:
     IEventSource::m_descriptor = std::make_any<EPollDescriptor*>(&m_epollDescriptor);
   }
 
-  ~EPAsyncQueue()
+  virtual ~EPAsyncQueue()
   {
     if (m_epollDescriptor.fd > 0) {
       close(m_epollDescriptor.fd);

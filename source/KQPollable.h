@@ -40,7 +40,7 @@ namespace bswi::event {
 class KQPollable : public IPollable
 {
 public:
-  KQPollable(const std::string& name,
+  explicit KQPollable(const std::string& name,
              const std::function<bool()>& callback,
              int fd,
              int events,
@@ -50,6 +50,8 @@ public:
     : IPollable(name)
   {}
 
+  virtual ~KQPollable() = default;
+  
   void lateSetup(const std::function<bool()>& callback,
                  int fd,
                  int events,

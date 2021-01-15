@@ -43,7 +43,7 @@ public:
   explicit KQTimer(const std::string& name,
                    const std::function<bool()>& callback,
                    Priority priority = Priority::Normal);
-  ~KQTimer();
+  virtual ~KQTimer();
 
   auto start(uint64_t usec, bool repeat) -> int final;
   auto stop() -> int final;

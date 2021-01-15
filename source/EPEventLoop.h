@@ -43,7 +43,7 @@ class EPEventLoop : public IEventLoop
 {
 public:
   explicit EPEventLoop(const std::string& name, std::size_t poll_usec, bool own_thread = true);
-  ~EPEventLoop();
+  virtual ~EPEventLoop();
 
   int addSource(const std::shared_ptr<IEventSource>& source, IEventSource::Priority priority) final;
 

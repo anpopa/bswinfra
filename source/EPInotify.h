@@ -49,7 +49,7 @@ public:
     const std::function<bool(const std::string& path, unsigned eventMask)>& callback,
     unsigned flags,
     Priority priority = Priority::Normal);
-  ~EPInotify();
+  virtual ~EPInotify();
 
   auto addWatch(const std::string& path, unsigned eventMask) -> int final;
   auto remWatch(const std::string& path) -> int final;

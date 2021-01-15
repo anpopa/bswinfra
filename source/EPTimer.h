@@ -43,7 +43,7 @@ public:
   explicit EPTimer(const std::string& name,
                    const std::function<bool()>& callback,
                    Priority priority = Priority::Normal);
-  ~EPTimer();
+  virtual ~EPTimer();
 
   auto start(uint64_t usec, bool repeat) -> int final;
   auto stop() -> int final;

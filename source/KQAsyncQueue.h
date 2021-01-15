@@ -87,6 +87,8 @@ public:
     IEventSource::m_descriptor = std::make_any<KEventDescriptor*>(&m_keventDescriptor);
   }
 
+  virtual ~KQAsyncQueue() = default;
+
   auto push(const T& val) -> bool final
   {
     std::scoped_lock lk(m_mutex);
