@@ -97,7 +97,7 @@ public:
 
     m_epollDescriptor.ev.data.fd = m_epollDescriptor.fd;
     m_epollDescriptor.ev.events = EPOLLIN;
-    IEventSource::m_descriptor = &m_epollDescriptor;
+    IEventSource::m_descriptor = std::make_any<EPollDescriptor*>(&m_epollDescriptor);
   }
 
   ~EPAsyncQueue()

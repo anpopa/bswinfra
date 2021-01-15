@@ -83,7 +83,7 @@ KQUserEvent::lateSetup()
   m_keventDescriptor.enable = true;
 
   EV_SET(&m_keventDescriptor.ev, m_keventDescriptor.fd, EVFILT_USER, 0, NOTE_FFNOP, 0, nullptr);
-  m_descriptor = &m_keventDescriptor;
+  m_descriptor = std::make_any<KEventDescriptor*>(&m_keventDescriptor);
 }
 
 } // namespace bswi::event

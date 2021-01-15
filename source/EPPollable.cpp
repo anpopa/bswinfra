@@ -79,7 +79,7 @@ EPPollable::lateSetup(const std::function<bool()>& callback, int fd, int events,
   m_epollDescriptor.fd = m_fd;
   m_epollDescriptor.ev.data.fd = m_epollDescriptor.fd;
   m_epollDescriptor.ev.events = pollableEventsToEpollEvents(m_events);
-  m_descriptor = &m_epollDescriptor;
+  m_descriptor = std::make_any<EPollDescriptor*>(&m_epollDescriptor);
 }
 
 } // namespace bswi::event

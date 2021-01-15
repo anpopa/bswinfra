@@ -31,6 +31,7 @@
  */
 
 #include "KQPollable.h"
+#include <any>
 
 using std::function;
 using std::string;
@@ -68,7 +69,7 @@ KQPollable::KQPollable(const string& name,
          0,
          nullptr);
 
-  m_descriptor = &m_keventDescriptor;
+  m_descriptor = std::make_any<KEventDescriptor*>(&m_keventDescriptor);
 }
 
 void

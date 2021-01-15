@@ -45,7 +45,7 @@ KQTimer::KQTimer(const string& name, const function<bool()>& callback, Priority 
   m_keventDescriptor.enable = false;
 
   EV_SET(&m_keventDescriptor.ev, m_keventDescriptor.fd, EVFILT_TIMER, 0, 0, 0, nullptr);
-  m_descriptor = &m_keventDescriptor;
+  m_descriptor = std::make_any<KEventDescriptor*>(&m_keventDescriptor);
 }
 
 KQTimer::~KQTimer()

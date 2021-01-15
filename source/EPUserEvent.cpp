@@ -104,7 +104,7 @@ EPUserEvent::lateSetup()
 
   m_epollDescriptor.ev.data.fd = m_epollDescriptor.fd;
   m_epollDescriptor.ev.events = EPOLLIN;
-  m_descriptor = &m_epollDescriptor;
+  m_descriptor = std::make_any<EPollDescriptor*>(&m_epollDescriptor);
 }
 
 EPUserEvent::~EPUserEvent()
