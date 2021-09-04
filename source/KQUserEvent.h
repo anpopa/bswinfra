@@ -35,24 +35,25 @@
 #include "IUserEvent.h"
 #include "KQTypes.h"
 
-namespace bswi::event {
+namespace bswi::event
+{
 
 class KQUserEvent : public IUserEvent
 {
 public:
-  explicit KQUserEvent(const std::string& name,
-                       const std::function<bool()>& callback,
-                       Priority priority = Priority::Normal);
+    explicit KQUserEvent(const std::string &name,
+                         const std::function<bool()> &callback,
+                         Priority priority = Priority::Normal);
 
-  explicit KQUserEvent(const std::string& name, Priority priority = Priority::Normal);
+    explicit KQUserEvent(const std::string &name, Priority priority = Priority::Normal);
 
-  virtual ~KQUserEvent() = default;
-
-private:
-  void lateSetup();
+    virtual ~KQUserEvent() = default;
 
 private:
-  KEventDescriptor m_keventDescriptor = {};
+    void lateSetup();
+
+private:
+    KEventDescriptor m_keventDescriptor = {};
 };
 
 } // namespace bswi::event

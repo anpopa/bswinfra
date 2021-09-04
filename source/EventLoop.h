@@ -38,19 +38,20 @@
 #include "KQEventLoop.h"
 #endif
 
-namespace bswi::event {
+namespace bswi::event
+{
 
 #if defined(__linux__)
 class EventLoop : public EPEventLoop
 {
 public:
-  using EPEventLoop::EPEventLoop;
+    using EPEventLoop::EPEventLoop;
 };
 #else
 class EventLoop : public KQEventLoop
 {
 public:
-  using KQEventLoop::KQEventLoop;
+    using KQEventLoop::KQEventLoop;
 };
 #endif
 

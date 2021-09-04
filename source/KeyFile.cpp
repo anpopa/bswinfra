@@ -43,265 +43,251 @@ using std::string;
 using std::stringstream;
 using std::vector;
 
-namespace bswi::kf {
+namespace bswi::kf
+{
 
 static int unique_id = 0;
 
-auto
-Section::getProperty(const string& key) -> optional<Property>
+auto Section::getProperty(const string &key) -> optional<Property>
 {
-  for (auto property : properties) {
-    if (property.key == key) {
-      return optional<reference_wrapper<Property>>{ property };
+    for (auto property : properties) {
+        if (property.key == key) {
+            return optional<reference_wrapper<Property>> {property};
+        }
     }
-  }
 
-  return nullopt;
+    return nullopt;
 }
 
-auto
-Section::getValue(const string& key) -> optional<string>
+auto Section::getValue(const string &key) -> optional<string>
 {
-  for (auto property : properties) {
-    if (property.key == key) {
-      return optional<reference_wrapper<string>>{ property.value };
+    for (auto property : properties) {
+        if (property.key == key) {
+            return optional<reference_wrapper<string>> {property.value};
+        }
     }
-  }
 
-  return nullopt;
+    return nullopt;
 }
 
-auto
-KeyFile::parseLine(const string& line) -> int
+auto KeyFile::parseLine(const string &line) -> int
 {
-  size_t lineLenght = line.length();
-  size_t lpos = 0;
-  int status = 0;
+    size_t lineLenght = line.length();
+    size_t lpos = 0;
+    int status = 0;
 
-  enum class LineType
-  {
-    Blank,
-    Comment,
-    Section,
-    Property
-  } type = LineType::Blank;
+    enum class LineType { Blank, Comment, Section, Property } type = LineType::Blank;
 
-  for (const char& c : line) {
-    if (c == ' ' || c == '\t' || c == '\n') {
-      lpos++;
-    } else if (c == ';') {
-      type = LineType::Comment;
-      break;
-    } else if (c == '[') {
-      type = LineType::Section;
-      break;
-    } else {
-      type = LineType::Property;
-      break;
+    for (const char &c : line) {
+        if (c == ' ' || c == '\t' || c == '\n') {
+            lpos++;
+        } else if (c == ';') {
+            type = LineType::Comment;
+            break;
+        } else if (c == '[') {
+            type = LineType::Section;
+            break;
+        } else {
+            type = LineType::Property;
+            break;
+        }
     }
-  }
 
-  switch (type) {
+    switch (type) {
     case LineType::Blank:
     case LineType::Comment:
-      break;
+        break;
     case LineType::Section: {
-      bool end = false;
-      stringstream name;
-
-      while (lpos < lineLenght && !end) {
-        auto c = line.at(lpos);
-
-        if (c == ']') {
-          end = true;
-        } else if ((c != ' ') && (c != '\t') && (c != '[')) {
-          name << c;
-        }
-
-        lpos++;
-      }
-
-      if (end) {
-        auto section = Section(name.str(), unique_id++);
-        m_sections.push_back(section);
-      } else {
-        status = -1;
-      }
-
-      break;
-    }
-    case LineType::Property: {
-      bool end = false;
-      stringstream key;
-      stringstream value;
-
-      while (lpos < lineLenght && !end) {
-        auto c = line.at(lpos);
-
-        if (c == '=') {
-          end = true;
-        } else if ((c != ' ') && (c != '\t')) {
-          key << c;
-        }
-
-        lpos++;
-      }
-
-      if (end) {
-        bool firstnonws = false;
-        bool hasquotes = false;
-
-        end = false;
+        bool end = false;
+        stringstream name;
 
         while (lpos < lineLenght && !end) {
-          auto c = line.at(lpos);
+            auto c = line.at(lpos);
 
-          if (!firstnonws) {
-            if (c != '\n') {
-              if ((c != '\"') && (c != '\'')) {
-                value << c;
-              } else {
-                hasquotes = true;
-              }
-              firstnonws = true;
+            if (c == ']') {
+                end = true;
+            } else if ((c != ' ') && (c != '\t') && (c != '[')) {
+                name << c;
             }
-          } else {
-            if (hasquotes && ((c == '\"') || (c == '\''))) {
-              end = true;
-            } else {
-              if (c != '\n') {
-                value << c;
-              }
-            }
-          }
 
-          lpos++;
+            lpos++;
         }
 
-        auto property = Property(key.str(), value.str());
-
-        // If there is no section we add a default
-        if (m_sections.empty()) {
-          auto section = Section("default", unique_id++);
-          m_sections.push_back(section);
+        if (end) {
+            auto section = Section(name.str(), unique_id++);
+            m_sections.push_back(section);
+        } else {
+            status = -1;
         }
 
-        Section& currentSection = m_sections.back();
-        currentSection.properties.push_back(property);
-      } else {
-        status = -1;
-      }
+        break;
+    }
+    case LineType::Property: {
+        bool end = false;
+        stringstream key;
+        stringstream value;
 
-      break;
+        while (lpos < lineLenght && !end) {
+            auto c = line.at(lpos);
+
+            if (c == '=') {
+                end = true;
+            } else if ((c != ' ') && (c != '\t')) {
+                key << c;
+            }
+
+            lpos++;
+        }
+
+        if (end) {
+            bool firstnonws = false;
+            bool hasquotes = false;
+
+            end = false;
+
+            while (lpos < lineLenght && !end) {
+                auto c = line.at(lpos);
+
+                if (!firstnonws) {
+                    if (c != '\n') {
+                        if ((c != '\"') && (c != '\'')) {
+                            value << c;
+                        } else {
+                            hasquotes = true;
+                        }
+                        firstnonws = true;
+                    }
+                } else {
+                    if (hasquotes && ((c == '\"') || (c == '\''))) {
+                        end = true;
+                    } else {
+                        if (c != '\n') {
+                            value << c;
+                        }
+                    }
+                }
+
+                lpos++;
+            }
+
+            auto property = Property(key.str(), value.str());
+
+            // If there is no section we add a default
+            if (m_sections.empty()) {
+                auto section = Section("default", unique_id++);
+                m_sections.push_back(section);
+            }
+
+            Section &currentSection = m_sections.back();
+            currentSection.properties.push_back(property);
+        } else {
+            status = -1;
+        }
+
+        break;
     }
     default:
-      status = -1;
-      break;
-  }
-
-  return status;
-}
-
-auto
-KeyFile::parseFile() -> int
-{
-  int lineStatus = 0;
-
-  m_inputStream.open(m_inputFile);
-
-  if (!m_inputStream.is_open()) {
-    return -1;
-  }
-
-  m_sections.clear();
-
-  string line;
-
-  while (getline(m_inputStream, line)) {
-    lineStatus += parseLine(line);
-  }
-
-  return lineStatus;
-}
-
-void
-KeyFile::printStdOutput()
-{
-  for (auto& section : getSections()) {
-    for (auto& property : section.properties) {
-      std::cout << section.name << "[" << section.id << "]"
-                << "." << property.key << " = " << property.value << std::endl;
+        status = -1;
+        break;
     }
-  }
+
+    return status;
 }
 
-auto
-KeyFile::getSections() -> const vector<Section>&
+auto KeyFile::parseFile() -> int
 {
-  return m_sections;
-}
+    int lineStatus = 0;
 
-auto
-KeyFile::getSections(const string& sectionName) -> vector<Section>
-{
-  vector<Section> sections;
+    m_inputStream.open(m_inputFile);
 
-  for (auto& section : m_sections) {
-    if (section.name == sectionName) {
-      sections.push_back(section);
+    if (!m_inputStream.is_open()) {
+        return -1;
     }
-  }
 
-  return sections;
+    m_sections.clear();
+
+    string line;
+
+    while (getline(m_inputStream, line)) {
+        lineStatus += parseLine(line);
+    }
+
+    return lineStatus;
 }
 
-auto
-KeyFile::getSection(const string& sectionName, int id) -> optional<Section>
+void KeyFile::printStdOutput()
 {
-  for (auto section : m_sections) {
-    if ((section.name == sectionName) && (id < 0 ? true : (section.id == id))) {
-      return optional<reference_wrapper<Section>>{ section };
+    for (auto &section : getSections()) {
+        for (auto &property : section.properties) {
+            std::cout << section.name << "[" << section.id << "]"
+                      << "." << property.key << " = " << property.value << std::endl;
+        }
     }
-  }
-
-  return nullopt;
 }
 
-auto
-KeyFile::getProperties(const string& sectionName, int id) -> vector<Property>
+auto KeyFile::getSections() -> const vector<Section> &
 {
-  vector<Property> properties;
-  for (auto section : m_sections) {
-    if ((section.name == sectionName) && (id < 0 ? true : (section.id == id))) {
-      properties.insert(end(properties), begin(section.properties), end(section.properties));
-    }
-  }
-
-  return properties;
+    return m_sections;
 }
 
-auto
-KeyFile::getProperty(const string& sectionName, int id, const string& key) -> optional<Property>
+auto KeyFile::getSections(const string &sectionName) -> vector<Section>
 {
-  for (auto section : m_sections) {
-    if ((section.name == sectionName) && (id < 0 ? true : (section.id == id))) {
-      return section.getProperty(key);
-    }
-  }
+    vector<Section> sections;
 
-  return nullopt;
+    for (auto &section : m_sections) {
+        if (section.name == sectionName) {
+            sections.push_back(section);
+        }
+    }
+
+    return sections;
 }
 
-auto
-KeyFile::getPropertyValue(const string& sectionName, int id, const string& key) -> optional<string>
+auto KeyFile::getSection(const string &sectionName, int id) -> optional<Section>
 {
-  for (auto section : m_sections) {
-    if ((section.name == sectionName) && (id < 0 ? true : (section.id == id))) {
-      return section.getValue(key);
+    for (auto section : m_sections) {
+        if ((section.name == sectionName) && (id < 0 ? true : (section.id == id))) {
+            return optional<reference_wrapper<Section>> {section};
+        }
     }
-  }
 
-  return nullopt;
+    return nullopt;
+}
+
+auto KeyFile::getProperties(const string &sectionName, int id) -> vector<Property>
+{
+    vector<Property> properties;
+    for (auto section : m_sections) {
+        if ((section.name == sectionName) && (id < 0 ? true : (section.id == id))) {
+            properties.insert(end(properties), begin(section.properties), end(section.properties));
+        }
+    }
+
+    return properties;
+}
+
+auto KeyFile::getProperty(const string &sectionName, int id, const string &key)
+    -> optional<Property>
+{
+    for (auto section : m_sections) {
+        if ((section.name == sectionName) && (id < 0 ? true : (section.id == id))) {
+            return section.getProperty(key);
+        }
+    }
+
+    return nullopt;
+}
+
+auto KeyFile::getPropertyValue(const string &sectionName, int id, const string &key)
+    -> optional<string>
+{
+    for (auto section : m_sections) {
+        if ((section.name == sectionName) && (id < 0 ? true : (section.id == id))) {
+            return section.getValue(key);
+        }
+    }
+
+    return nullopt;
 }
 
 } // namespace bswi::kf

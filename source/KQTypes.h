@@ -36,14 +36,14 @@
 #include <sys/event.h>
 #include <sys/types.h>
 
-namespace bswi::event {
-
-typedef struct _keventDescriptor
+namespace bswi::event
 {
-  struct kevent ev;
-  bool enable;
-  uintptr_t fd;
-  int kq;
+
+typedef struct _keventDescriptor {
+    struct kevent ev;
+    bool enable;
+    uintptr_t fd;
+    int kq;
 } KEventDescriptor;
 
 } // namespace bswi::event

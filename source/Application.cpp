@@ -37,18 +37,19 @@
 using std::shared_ptr;
 using std::string;
 
-namespace bswi::app {
-
-Application* Application::instance = nullptr;
-
-Application::Application(const string& name, const string& description)
-  : IApplication(name, description)
+namespace bswi::app
 {
-  if (Application::instance != nullptr) {
-    throw bswi::except::SingleInstance();
-  }
 
-  instance = this;
+Application *Application::instance = nullptr;
+
+Application::Application(const string &name, const string &description)
+: IApplication(name, description)
+{
+    if (Application::instance != nullptr) {
+        throw bswi::except::SingleInstance();
+    }
+
+    instance = this;
 }
 
 } // namespace bswi::app

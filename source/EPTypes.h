@@ -34,12 +34,12 @@
 
 #include <sys/epoll.h>
 
-namespace bswi::event {
-
-typedef struct _epollDescriptor
+namespace bswi::event
 {
-  struct epoll_event ev;
-  int fd;
+
+typedef struct _epollDescriptor {
+    struct epoll_event ev;
+    int fd;
 } EPollDescriptor;
 
 } // namespace bswi::event

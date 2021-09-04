@@ -35,30 +35,30 @@
 #include "IPollable.h"
 #include "KQTypes.h"
 
-namespace bswi::event {
+namespace bswi::event
+{
 
 class KQPollable : public IPollable
 {
 public:
-  explicit KQPollable(const std::string& name,
-                      const std::function<bool()>& callback,
-                      int fd,
-                      int events,
-                      Priority priority = Priority::Normal);
+    explicit KQPollable(const std::string &name,
+                        const std::function<bool()> &callback,
+                        int fd,
+                        int events,
+                        Priority priority = Priority::Normal);
 
-  explicit KQPollable(const std::string& name)
+    explicit KQPollable(const std::string &name)
     : IPollable(name)
-  {}
+    {
+    }
 
-  virtual ~KQPollable() = default;
+    virtual ~KQPollable() = default;
 
-  void lateSetup(const std::function<bool()>& callback,
-                 int fd,
-                 int events,
-                 Priority priority) final;
+    void
+    lateSetup(const std::function<bool()> &callback, int fd, int events, Priority priority) final;
 
 private:
-  KEventDescriptor m_keventDescriptor = {};
+    KEventDescriptor m_keventDescriptor = {};
 };
 
 } // namespace bswi::event

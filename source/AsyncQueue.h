@@ -38,21 +38,22 @@
 #include "KQAsyncQueue.h"
 #endif
 
-namespace bswi::event {
+namespace bswi::event
+{
 
 #if defined(__linux__)
-template<class T>
+template <class T>
 class AsyncQueue : public EPAsyncQueue<T>
 {
 public:
-  using EPAsyncQueue<T>::EPAsyncQueue;
+    using EPAsyncQueue<T>::EPAsyncQueue;
 };
 #else
-template<class T>
+template <class T>
 class AsyncQueue : public KQAsyncQueue<T>
 {
 public:
-  using KQAsyncQueue<T>::KQAsyncQueue;
+    using KQAsyncQueue<T>::KQAsyncQueue;
 };
 #endif
 

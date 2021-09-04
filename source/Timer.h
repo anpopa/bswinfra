@@ -38,19 +38,20 @@
 #include "KQTimer.h"
 #endif
 
-namespace bswi::event {
+namespace bswi::event
+{
 
 #if defined(__linux__)
 class Timer : public EPTimer
 {
 public:
-  using EPTimer::EPTimer;
+    using EPTimer::EPTimer;
 };
 #else
 class Timer : public KQTimer
 {
 public:
-  using KQTimer::KQTimer;
+    using KQTimer::KQTimer;
 };
 #endif
 
