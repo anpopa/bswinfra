@@ -55,13 +55,13 @@ public:
     : IAsyncQueue<T>(name, callback, priority)
     {
         IEventSource::setDispatch([this, callback]() {
-            uint64_t exp_cnt = 0;
+            auto exp_cnt = 0;
             bool status = false;
             ssize_t sz;
 
             sz = read(m_epollDescriptor.fd, &exp_cnt, sizeof(exp_cnt));
             if (sz == sizeof(exp_cnt)) {
-                int i = 1;
+                auto i = 1;
 
                 do {
                     status = callback(m_queue.front());
