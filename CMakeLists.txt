@@ -35,12 +35,22 @@ option(WITH_SYSLOG "Build Logger with syslog" N)
 option(WITH_DEBUG_DEPLOY "Deploy unit test to the target system" N)
 option(WITH_TIDY "Build with clang-tidy" N)
 
+if (${CMAKE_SYSTEM_NAME} STREQUAL Linux)
+    option(WITH_JOURNALD "Build Logger with systemd-journal" N)
+endif()
+
 if(WITH_TIDY)
 	set(CMAKE_CXX_CLANG_TIDY "clang-tidy;-checks=*")
 endif()
 
 if(WITH_SYSLOG)
 	add_compile_options("-DWITH_SYSLOG")
+endif()
+
+if (${CMAKE_SYSTEM_NAME} STREQUAL Linux)
+    if(WITH_JOURNALD)
+	    add_compile_options("-DWITH_JOURNALD")
+    endif()
 endif()
 
 # Dependencies
@@ -98,6 +108,7 @@ message (STATUS "CMAKE_BUILD_TYPE: "     ${CMAKE_BUILD_TYPE})
 message (STATUS "WITH_TESTS: "           ${WITH_TESTS})
 message (STATUS "WITH_DEMOS: "           ${WITH_DEMOS})
 message (STATUS "WITH_SYSLOG: "          ${WITH_SYSLOG})
+message (STATUS "WITH_JOURNALD: "        ${WITH_JOURNALD})
 message (STATUS "WITH_TIDY: "            ${WITH_TIDY})
 message (STATUS "WITH_DEBUG_DEPLOY: "    ${WITH_DEBUG_DEPLOY})
 

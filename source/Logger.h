@@ -44,7 +44,7 @@ public:
     static Logger *getInstance() noexcept { return (!instance) ? instance = new Logger : instance; }
 
     struct Message {
-        enum class Type { Verbose, Debug, Info, Warn, Error, Fatal };
+        enum class Type { Verbose, Debug, Info, Notice, Warn, Error, Fatal };
 
         explicit Message(Type type)
         : m_type(type) {};
@@ -71,7 +71,6 @@ public:
     private:
         const Type m_type {Type::Info};
         std::stringstream m_stream;
-
         friend class Logger;
     };
 
@@ -80,6 +79,8 @@ public:
     static Message debug() { return Message {Message::Type::Debug}; }
 
     static Message info() { return Message {Message::Type::Info}; }
+
+    static Message notice() { return Message {Message::Type::Notice}; }
 
     static Message warn() { return Message {Message::Type::Warn}; }
 
@@ -107,6 +108,7 @@ private:
 #define logVerbose() ::bswi::log::Logger::verbose()
 #define logDebug() ::bswi::log::Logger::debug()
 #define logInfo() ::bswi::log::Logger::info()
+#define logNotice() ::bswi::log::Logger::notice()
 #define logWarn() ::bswi::log::Logger::warn()
 #define logError() ::bswi::log::Logger::error()
 #define logFatal() ::bswi::log::Logger::fatal()

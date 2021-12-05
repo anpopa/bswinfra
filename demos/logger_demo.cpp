@@ -93,6 +93,7 @@ auto main(int argc, char **argv) -> int
     Logger::getInstance()->registerApplication("Demo", "Simple demo application");
 
     logInfo() << "This is a info message " << msg;
+    logNotice() << "This is a notice message " << msg;
     logDebug() << "This is a debug message " << string(msg);
     logError() << "This is a error message " << string(msg);
 
