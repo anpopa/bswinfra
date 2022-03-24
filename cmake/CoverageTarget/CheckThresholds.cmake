@@ -1,11 +1,3 @@
-# Check overall code coverage results (from genhtml stdout) against given thresholds
-
-# Example output:
-# Overall coverage rate:
-#   lines......: 100.0% (10 of 10 lines)
-#   functions..: 100.0% (2 of 2 functions)
-#   branches...: 100.0% (2 of 2 branches)
-
 set(coverage_log ${CMAKE_ARGV3})
 set(threshold_line ${CMAKE_ARGV4})
 set(threshold_function ${CMAKE_ARGV5})

@@ -32,9 +32,7 @@ foreach(fstring IN LISTS fstrings)
             endif()
         endif()
 
-        # Resolve symlinks
         get_filename_component(path ${path} REALPATH)
-
         set(fstring "SF:${path}")
     endif()
     set(result "${result}\n${fstring}")
