@@ -68,6 +68,7 @@ public:
         }
     }
     auto getName() -> const std::string & { return m_name; }
+    auto getSize() -> size_t { return m_queue.size(); }
 
 private:
     std::string m_name;
