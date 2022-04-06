@@ -134,7 +134,7 @@ void Logger::registerApplication(const string &appId, const string & /*descripti
 {
     m_appId = appId;
 #ifdef WITH_SYSLOG
-    openlog(appId.c_str(), LOG_PID, LOG_USER);
+    openlog(m_appId.c_str(), LOG_PID, LOG_USER);
 #else
     logInfo() << "Logging open for " + appId;
 #endif
