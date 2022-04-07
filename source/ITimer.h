@@ -21,24 +21,24 @@ namespace bswi::event
 class ITimer : public IEventSource
 {
 public:
-    explicit ITimer(const std::string &name,
-                    const std::function<bool()> &callback,
-                    Priority priority = Priority::Normal)
-    {
-        m_name = name;
-        m_priority = priority;
-        setDispatch(callback);
-        setPrepare([]() { return true; });
-        setCheck([](int) { return true; });
-    }
+  explicit ITimer(const std::string &name,
+                  const std::function<bool()> &callback,
+                  Priority priority = Priority::Normal)
+  {
+    m_name = name;
+    m_priority = priority;
+    setDispatch(callback);
+    setPrepare([]() { return true; });
+    setCheck([](int) { return true; });
+  }
 
-    virtual auto start(uint64_t usec, bool repeat) -> int = 0;
-    virtual auto stop() -> int = 0;
+  virtual auto start(uint64_t usec, bool repeat) -> int = 0;
+  virtual auto stop() -> int = 0;
 
-    [[maybe_unused]] bool isArmed() { return m_armed; }
+  [[maybe_unused]] bool isArmed() { return m_armed; }
 
 protected:
-    std::atomic<bool> m_armed = false;
+  std::atomic<bool> m_armed = false;
 };
 
 } // namespace bswi::event

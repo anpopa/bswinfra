@@ -22,17 +22,17 @@ template <class T>
 class IAsyncQueue : public IEventSource
 {
 public:
-    explicit IAsyncQueue(const std::string &name,
-                         const std::function<bool(const T &)> &,
-                         Priority priority = Priority::Normal)
-    {
-        m_name = name;
-        m_priority = priority;
-        setPrepare([]() { return true; });
-        setCheck([](int) { return true; });
-    }
+  explicit IAsyncQueue(const std::string &name,
+                       const std::function<bool(const T &)> &,
+                       Priority priority = Priority::Normal)
+  {
+    m_name = name;
+    m_priority = priority;
+    setPrepare([]() { return true; });
+    setCheck([](int) { return true; });
+  }
 
-    virtual auto push(const T &val) -> bool = 0;
+  virtual auto push(const T &val) -> bool = 0;
 };
 
 } // namespace bswi::event

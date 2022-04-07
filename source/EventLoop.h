@@ -24,13 +24,13 @@ namespace bswi::event
 class EventLoop : public EPEventLoop
 {
 public:
-    using EPEventLoop::EPEventLoop;
+  using EPEventLoop::EPEventLoop;
 };
 #else
 class EventLoop : public KQEventLoop
 {
 public:
-    using KQEventLoop::KQEventLoop;
+  using KQEventLoop::KQEventLoop;
 };
 #endif
 

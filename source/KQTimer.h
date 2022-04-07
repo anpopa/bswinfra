@@ -20,16 +20,16 @@ namespace bswi::event
 class KQTimer : public ITimer
 {
 public:
-    explicit KQTimer(const std::string &name,
-                     const std::function<bool()> &callback,
-                     Priority priority = Priority::Normal);
-    virtual ~KQTimer();
+  explicit KQTimer(const std::string &name,
+                   const std::function<bool()> &callback,
+                   Priority priority = Priority::Normal);
+  virtual ~KQTimer();
 
-    auto start(uint64_t usec, bool repeat) -> int final;
-    auto stop() -> int final;
+  auto start(uint64_t usec, bool repeat) -> int final;
+  auto stop() -> int final;
 
 private:
-    KEventDescriptor m_keventDescriptor = {};
+  KEventDescriptor m_keventDescriptor = {};
 };
 
 } // namespace bswi::event

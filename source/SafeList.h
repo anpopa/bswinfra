@@ -25,57 +25,57 @@ template <class T>
 class SafeList
 {
 public:
-    explicit SafeList(const std::string &name)
-    : m_name(name) {};
+  explicit SafeList(const std::string &name)
+  : m_name(name){};
 
 public:
-    void append(const T &entry)
-    {
-        std::scoped_lock lk(m_mutex);
-        m_add.insert(entry);
-    }
-    void remove(const T &entry)
-    {
-        std::scoped_lock lk(m_mutex);
-        m_rem.insert(entry);
-    }
-    void commit()
-    {
-        std::scoped_lock lk(m_mutex);
-        if (m_add.size() > 0) {
-            for (const T &entry : m_add) {
-                auto it = find(m_queue.begin(), m_queue.end(), entry);
-                if (it == m_queue.end()) {
-                    m_queue.emplace_back(entry);
-                }
-            }
-            m_add.clear();
+  void append(const T &entry)
+  {
+    std::scoped_lock lk(m_mutex);
+    m_add.insert(entry);
+  }
+  void remove(const T &entry)
+  {
+    std::scoped_lock lk(m_mutex);
+    m_rem.insert(entry);
+  }
+  void commit()
+  {
+    std::scoped_lock lk(m_mutex);
+    if (m_add.size() > 0) {
+      for (const T &entry : m_add) {
+        auto it = find(m_queue.begin(), m_queue.end(), entry);
+        if (it == m_queue.end()) {
+          m_queue.emplace_back(entry);
         }
-        if (m_rem.size() > 0) {
-            for (const T &entry : m_rem) {
-                auto it = find(m_queue.begin(), m_queue.end(), entry);
-                if (it != m_queue.end()) {
-                    m_queue.erase(it);
-                }
-            }
-            m_rem.clear();
-        }
+      }
+      m_add.clear();
     }
-    void foreach (const std::function<void(const T &)> &cb)
-    {
-        for (const T &entry : m_queue) {
-            cb(entry);
+    if (m_rem.size() > 0) {
+      for (const T &entry : m_rem) {
+        auto it = find(m_queue.begin(), m_queue.end(), entry);
+        if (it != m_queue.end()) {
+          m_queue.erase(it);
         }
+      }
+      m_rem.clear();
     }
-    auto getName() -> const std::string & { return m_name; }
-    auto getSize() -> size_t { return m_queue.size(); }
+  }
+  void foreach (const std::function<void(const T &)> &cb)
+  {
+    for (const T &entry : m_queue) {
+      cb(entry);
+    }
+  }
+  auto getName() -> const std::string & { return m_name; }
+  auto getSize() -> size_t { return m_queue.size(); }
 
 private:
-    std::string m_name;
-    std::set<T> m_add;
-    std::set<T> m_rem;
-    std::vector<T> m_queue;
-    std::mutex m_mutex;
+  std::string m_name;
+  std::set<T> m_add;
+  std::set<T> m_rem;
+  std::vector<T> m_queue;
+  std::mutex m_mutex;
 };
 
 } // namespace bswi::util

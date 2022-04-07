@@ -24,11 +24,11 @@ Application *Application::instance = nullptr;
 Application::Application(const string &name, const string &description)
 : IApplication(name, description)
 {
-    if (Application::instance != nullptr) {
-        throw bswi::except::SingleInstance();
-    }
+  if (Application::instance != nullptr) {
+    throw bswi::except::SingleInstance();
+  }
 
-    instance = this;
+  instance = this;
 }
 
 } // namespace bswi::app

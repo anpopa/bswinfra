@@ -24,13 +24,13 @@ namespace bswi::event
 class UserEvent : public EPUserEvent
 {
 public:
-    using EPUserEvent::EPUserEvent;
+  using EPUserEvent::EPUserEvent;
 };
 #else
 class UserEvent : public KQUserEvent
 {
 public:
-    using KQUserEvent::KQUserEvent;
+  using KQUserEvent::KQUserEvent;
 };
 #endif
 

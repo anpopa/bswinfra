@@ -24,39 +24,39 @@ using namespace bswi::kf;
 class GTestKeyValueValid : public ::testing::Test
 {
 protected:
-    GTestKeyValueValid();
-    virtual ~GTestKeyValueValid();
+  GTestKeyValueValid();
+  virtual ~GTestKeyValueValid();
 
-    virtual void SetUp();
-    virtual void TearDown();
+  virtual void SetUp();
+  virtual void TearDown();
 
 protected:
-    unique_ptr<KeyFile> m_keyfile;
+  unique_ptr<KeyFile> m_keyfile;
 };
 
 GTestKeyValueValid::GTestKeyValueValid()
 {
-    m_keyfile = make_unique<KeyFile>(KeyFile("assets/key_file_example.conf"));
+  m_keyfile = make_unique<KeyFile>(KeyFile("assets/key_file_example.conf"));
 }
 
-GTestKeyValueValid::~GTestKeyValueValid() { }
+GTestKeyValueValid::~GTestKeyValueValid() {}
 
-void GTestKeyValueValid::SetUp() { }
+void GTestKeyValueValid::SetUp() {}
 
-void GTestKeyValueValid::TearDown() { }
+void GTestKeyValueValid::TearDown() {}
 
 TEST_F(GTestKeyValueValid, parse)
 {
-    int status;
+  int status;
 
-    status = m_keyfile->parseFile();
-    m_keyfile->printStdOutput();
+  status = m_keyfile->parseFile();
+  m_keyfile->printStdOutput();
 
-    EXPECT_EQ(status, 0);
+  EXPECT_EQ(status, 0);
 }
 
 int main(int argc, char **argv)
 {
-    ::testing::InitGoogleTest(&argc, argv);
-    return RUN_ALL_TESTS();
+  ::testing::InitGoogleTest(&argc, argv);
+  return RUN_ALL_TESTS();
 }

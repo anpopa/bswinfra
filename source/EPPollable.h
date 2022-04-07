@@ -20,23 +20,23 @@ namespace bswi::event
 class EPPollable : public IPollable
 {
 public:
-    explicit EPPollable(const std::string &name,
-                        const std::function<bool()> &callback,
-                        int fd,
-                        int events,
-                        Priority priority = Priority::Normal);
-    explicit EPPollable(const std::string &name)
-    : IPollable(name)
-    {
-    }
+  explicit EPPollable(const std::string &name,
+                      const std::function<bool()> &callback,
+                      int fd,
+                      int events,
+                      Priority priority = Priority::Normal);
+  explicit EPPollable(const std::string &name)
+  : IPollable(name)
+  {
+  }
 
-    virtual ~EPPollable() = default;
+  virtual ~EPPollable() = default;
 
-    void
-    lateSetup(const std::function<bool()> &callback, int fd, int events, Priority priority) final;
+  void
+  lateSetup(const std::function<bool()> &callback, int fd, int events, Priority priority) final;
 
 private:
-    EPollDescriptor m_epollDescriptor = {};
+  EPollDescriptor m_epollDescriptor = {};
 };
 
 } // namespace bswi::event
