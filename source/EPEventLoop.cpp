@@ -45,12 +45,12 @@ static void event_worker(void *event_loop)
     eventLoop->getHighPriorityQueue().commit();
     eventLoop->getNormalPriorityQueue().commit();
 
-    eventLoop->getHighPriorityQueue().foreach ([](const std::shared_ptr<IEventSource> &source) {
+    eventLoop->getHighPriorityQueue().foreach ([](const std::shared_ptr<IEventSource> source) {
       source->setReady(source->prepare());
       source->setPolled(false);
     });
 
-    eventLoop->getNormalPriorityQueue().foreach ([](const std::shared_ptr<IEventSource> &source) {
+    eventLoop->getNormalPriorityQueue().foreach ([](const std::shared_ptr<IEventSource> source) {
       source->setReady(source->prepare());
       source->setPolled(false);
     });
@@ -70,7 +70,7 @@ static void event_worker(void *event_loop)
       bool foundValid = false;
 
       eventLoop->getHighPriorityQueue().foreach (
-          [i, &events, &foundValid](const std::shared_ptr<IEventSource> &source) {
+          [i, &events, &foundValid](const std::shared_ptr<IEventSource> source) {
             if (any_cast<EPollDescriptor *>(source->getDescriptor())->fd == events[i].data.fd) {
               if (source->check(events[i].events)) {
                 source->setPolled(true);
@@ -84,7 +84,7 @@ static void event_worker(void *event_loop)
       }
 
       eventLoop->getNormalPriorityQueue().foreach (
-          [i, &events, &foundValid](const std::shared_ptr<IEventSource> &source) {
+          [i, &events, &foundValid](const std::shared_ptr<IEventSource> source) {
             if (any_cast<EPollDescriptor *>(source->getDescriptor())->fd == events[i].data.fd) {
               if (source->check(events[i].events)) {
                 source->setPolled(true);
@@ -102,7 +102,7 @@ static void event_worker(void *event_loop)
     }
 
     eventLoop->getHighPriorityQueue().foreach (
-        [eventLoop](const std::shared_ptr<IEventSource> &source) {
+        [eventLoop](const std::shared_ptr<IEventSource> source) {
           if (source->isPolled() && source->isReady()) {
             if (!source->dispatch()) {
               eventLoop->removeSource(source);
@@ -111,7 +111,7 @@ static void event_worker(void *event_loop)
         });
 
     eventLoop->getNormalPriorityQueue().foreach (
-        [eventLoop](const std::shared_ptr<IEventSource> &source) {
+        [eventLoop](const std::shared_ptr<IEventSource> source) {
           if (source->isPolled() && source->isReady()) {
             if (!source->dispatch()) {
               eventLoop->removeSource(source);
@@ -141,7 +141,7 @@ EPEventLoop::~EPEventLoop()
   stop();
 }
 
-auto EPEventLoop::addSource(const shared_ptr<IEventSource> &source, IEventSource::Priority priority)
+auto EPEventLoop::addSource(const shared_ptr<IEventSource> source, IEventSource::Priority priority)
     -> int
 {
   int fd = any_cast<EPollDescriptor *>(source->getDescriptor())->fd;
@@ -167,7 +167,7 @@ auto EPEventLoop::addSource(const shared_ptr<IEventSource> &source, IEventSource
   return 0;
 }
 
-auto EPEventLoop::removeSource(const shared_ptr<IEventSource> &source) -> int
+auto EPEventLoop::removeSource(const shared_ptr<IEventSource> source) -> int
 {
   int fd = any_cast<EPollDescriptor *>(source->getDescriptor())->fd;
   struct epoll_event *ev = &any_cast<EPollDescriptor *>(source->getDescriptor())->ev;
@@ -190,7 +190,7 @@ auto EPEventLoop::removeSource(const string &sourceName) -> int
   int status = -1;
 
   getHighPriorityQueue().foreach (
-      [this, &status, &found, &sourceName](const std::shared_ptr<IEventSource> &source) {
+      [this, &status, &found, &sourceName](const std::shared_ptr<IEventSource> source) {
         if (source->getName() == sourceName) {
           status = removeSource(source);
           found = true;
@@ -202,7 +202,7 @@ auto EPEventLoop::removeSource(const string &sourceName) -> int
   }
 
   getNormalPriorityQueue().foreach (
-      [this, &status, &found, &sourceName](const std::shared_ptr<IEventSource> &source) {
+      [this, &status, &found, &sourceName](const std::shared_ptr<IEventSource> source) {
         if (source->getName() == sourceName) {
           status = removeSource(source);
           found = true;
@@ -214,13 +214,13 @@ auto EPEventLoop::removeSource(const string &sourceName) -> int
 
 void EPEventLoop::triggerSource(const string &sourceName)
 {
-  getHighPriorityQueue().foreach ([&sourceName](const std::shared_ptr<IEventSource> &source) {
+  getHighPriorityQueue().foreach ([&sourceName](const std::shared_ptr<IEventSource> source) {
     if (source->getName() == sourceName) {
       source->trigger();
     }
   });
 
-  getNormalPriorityQueue().foreach ([&sourceName](const std::shared_ptr<IEventSource> &source) {
+  getNormalPriorityQueue().foreach ([&sourceName](const std::shared_ptr<IEventSource> source) {
     if (source->getName() == sourceName) {
       source->trigger();
     }

@@ -37,20 +37,20 @@ public:
 
   [[nodiscard]] bool ownThread() const { return m_ownThread; }
 
-  virtual auto addSource(const std::shared_ptr<IEventSource> &source,
+  virtual auto addSource(const std::shared_ptr<IEventSource> source,
                          IEventSource::Priority priority) -> int = 0;
 
-  virtual auto removeSource(const std::shared_ptr<IEventSource> &source) -> int = 0;
+  virtual auto removeSource(const std::shared_ptr<IEventSource> source) -> int = 0;
   virtual auto removeSource(const std::string &sourceName) -> int = 0;
   virtual void triggerSource(const std::string &sourceName) = 0;
   virtual void start() = 0;
   virtual void stop() = 0;
 
-  bswi::util::SafeList<std::shared_ptr<IEventSource>> &getNormalPriorityQueue()
+  auto getNormalPriorityQueue() -> bswi::util::SafeList<std::shared_ptr<IEventSource>> &
   {
     return m_normalPriority;
   }
-  bswi::util::SafeList<std::shared_ptr<IEventSource>> &getHighPriorityQueue()
+  auto getHighPriorityQueue() -> bswi::util::SafeList<std::shared_ptr<IEventSource>> &
   {
     return m_highPriority;
   }

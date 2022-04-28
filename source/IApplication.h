@@ -34,7 +34,7 @@ public:
   }
   virtual ~IApplication() { m_mainEventLoop.reset(); }
 
-  void addEventSource(const std::shared_ptr<IEventSource> &source,
+  void addEventSource(const std::shared_ptr<IEventSource> source,
                       IEventSource::Priority priority = IEventSource::Priority::Normal)
   {
     m_mainEventLoop->addSource(source, priority);
@@ -45,7 +45,7 @@ public:
     return m_mainEventLoop->removeSource(sourceName);
   }
 
-  auto remEventSource(const std::shared_ptr<IEventSource> &source) -> int
+  auto remEventSource(const std::shared_ptr<IEventSource> source) -> int
   {
     return m_mainEventLoop->removeSource(source);
   }

@@ -53,14 +53,14 @@ public:
 
   auto parseFile() -> int;
   void printStdOutput();
-  std::vector<Section> getSections(const std::string &sectionName);
-  const std::vector<Section> &getSections();
-  std::optional<Section> getSection(const std::string &sectionName, int id);
-  std::vector<Property> getProperties(const std::string &sectionName, int id);
-  std::optional<Property>
-  getProperty(const std::string &sectionName, int id, const std::string &key);
-  std::optional<std::string>
-  getPropertyValue(const std::string &sectionName, int id, const std::string &key);
+  auto getSections(const std::string &sectionName) -> std::vector<Section>;
+  auto getSections() -> const std::vector<Section> &;
+  auto getSection(const std::string &sectionName, int id) -> std::optional<Section>;
+  auto getProperties(const std::string &sectionName, int id) -> std::vector<Property>;
+  auto getProperty(const std::string &sectionName, int id, const std::string &key)
+      -> std::optional<Property>;
+  auto getPropertyValue(const std::string &sectionName, int id, const std::string &key)
+      -> std::optional<std::string>;
 
 protected:
   int parseLine(const std::string &line);
