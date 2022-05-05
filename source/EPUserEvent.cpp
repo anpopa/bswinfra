@@ -12,6 +12,7 @@
 #include "EPUserEvent.h"
 #include "Exceptions.h"
 
+#include <cstdint>
 #include <sys/eventfd.h>
 #include <unistd.h>
 
@@ -44,7 +45,7 @@ void EPUserEvent::lateSetup()
 
     sz = read(m_epollDescriptor.fd, &exp_cnt, sizeof(exp_cnt));
     if (sz == sizeof(exp_cnt)) {
-      int i = 1;
+      uint64_t i = 1;
 
       do {
         if (m_callback != nullptr) {

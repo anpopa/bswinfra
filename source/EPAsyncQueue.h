@@ -15,6 +15,7 @@
 #include "Exceptions.h"
 #include "IAsyncQueue.h"
 
+#include <cstdint>
 #include <cstdlib>
 #include <mutex>
 #include <queue>
@@ -40,7 +41,7 @@ public:
 
       sz = read(m_epollDescriptor.fd, &exp_cnt, sizeof(exp_cnt));
       if (sz == sizeof(exp_cnt)) {
-        int i = 1;
+        uint64_t i = 1;
 
         do {
           status = callback(m_queue.front());
