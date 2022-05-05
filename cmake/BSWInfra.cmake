@@ -5,6 +5,10 @@ if (${CMAKE_SYSTEM_NAME} STREQUAL Linux)
     option(WITH_JOURNALD "Build Logger with systemd-journal" N)
 endif()
 
+if(WITH_SYSLOG AND WITH_JOURNALD)
+    message(FATAL_ERROR "Cannot configure syslog and journald logger backend at the same time")
+endif()
+
 if(WITH_SYSLOG)
 	add_compile_options("-DWITH_SYSLOG")
 endif()
@@ -21,7 +25,6 @@ endif()
 
 # Status reporting
 message (STATUS "   SYSTEM_TYPE: "          ${CMAKE_SYSTEM_NAME})
-message (STATUS "   CMAKE_BUILD_TYPE: "     ${CMAKE_BUILD_TYPE})
 message (STATUS "   WITH_SYSLOG: "          ${WITH_SYSLOG})
 message (STATUS "   WITH_JOURNALD: "        ${WITH_JOURNALD})
 
