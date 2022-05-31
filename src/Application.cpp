@@ -11,7 +11,7 @@
 
 #include "Application.h"
 
-#include "Exceptions.h"
+#include <bswinfra/Exceptions.h>
 
 using std::shared_ptr;
 using std::string;

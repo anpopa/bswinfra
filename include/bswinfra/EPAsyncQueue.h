@@ -11,9 +11,10 @@
 
 #pragma once
 
-#include "EPTypes.h"
-#include "Exceptions.h"
 #include "IAsyncQueue.h"
+
+#include <bswinfra/EPTypes.h>
+#include <bswinfra/Exceptions.h>
 
 #include <cstdint>
 #include <cstdlib>

@@ -9,8 +9,8 @@
  *-
  */
 
-#include "EPTimer.h"
-#include "Exceptions.h"
+#include <bswinfra/EPTimer.h>
+#include <bswinfra/Exceptions.h>
 
 #include <cstdlib>
 #include <ctime>

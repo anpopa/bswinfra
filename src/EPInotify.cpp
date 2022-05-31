@@ -10,16 +10,16 @@
  */
 
 #include "EPInotify.h"
-#include "Exceptions.h"
 
-#include <sys/inotify.h>
-#include <unistd.h>
+#include <bswinfra/Exceptions.h>
+#include <bswinfra/Logger.h>
 
 #include <cerrno>
 #include <climits>
 #include <cstdlib>
+#include <sys/inotify.h>
+#include <unistd.h>
 
-#include "Logger.h"
 
 using std::function;
 using std::pair;

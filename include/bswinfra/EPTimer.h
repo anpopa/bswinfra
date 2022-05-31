@@ -11,7 +11,8 @@
 
 #pragma once
 
-#include "EPTypes.h"
+#include <bswinfra/EPTypes.h>
+
 #include "ITimer.h"
 
 namespace bswi::event

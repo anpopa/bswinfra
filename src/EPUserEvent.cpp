@@ -10,13 +10,14 @@
  */
 
 #include "EPUserEvent.h"
-#include "Exceptions.h"
+
+#include <bswinfra/Exceptions.h>
 
 #include <cstdint>
+#include <cstdlib>
 #include <sys/eventfd.h>
 #include <unistd.h>
 
-#include <cstdlib>
 
 using std::function;
 using std::string;

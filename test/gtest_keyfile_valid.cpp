@@ -9,13 +9,14 @@
  *-
  */
 
+#include <bswinfra/KeyFile.h>
+
 #include <fstream>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <utility>
 
-#include "KeyFile.h"
 #include "gtest/gtest.h"
 
 using namespace std;

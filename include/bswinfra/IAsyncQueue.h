@@ -13,7 +13,7 @@
 
 #include <atomic>
 
-#include "IEventSource.h"
+#include <bswinfra/IEventSource.h>
 
 namespace bswi::event
 {

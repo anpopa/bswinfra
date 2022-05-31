@@ -15,7 +15,8 @@
 #include <mutex>
 #include <string>
 
-#include "EPTypes.h"
+#include <bswinfra/EPTypes.h>
+
 #include "IPathEvent.h"
 
 namespace bswi::event

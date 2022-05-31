@@ -1,12 +1,7 @@
 cmake_minimum_required(VERSION 3.7.2)
-project(BaseSoftwareInfrastructure)
+project(BSWInfra)
 
 set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
-set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/cmake")
-set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "RelWithDebInfo" CACHE STRING
@@ -20,7 +15,7 @@ if(CMAKE_BUILD_TYPE STREQUAL Coverage)
         "*/build/*"
         "*/tests/*"
     )
-    set(COVERAGE_BASE_DIR ${CMAKE_SOURCE_DIR}/source)
+    set(COVERAGE_BASE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src)
     set(COVERAGE_BRANCH_COVERAGE ON)
     set(COVERAGE_THRESHOLD_LINE 90)
     set(COVERAGE_THRESHOLD_FUNCTION 90)
@@ -28,54 +23,28 @@ if(CMAKE_BUILD_TYPE STREQUAL Coverage)
     include(CoverageTarget)
 endif()
 
-option(WITH_TESTS "Build test suite" N)
-option(WITH_DEMOS "Build demo binaries" N)
-option(WITH_SYSLOG "Build Logger with syslog" N)
-option(WITH_JOURNALD "Build Logger with journald (overwritten by syslog if enabled)" N)
-option(WITH_DEBUG_DEPLOY "Deploy unit test to the target system" N)
-option(WITH_TIDY "Build with clang-tidy" N)
+# options
+option(WITH_TESTS "Build test suite" OFF)
+option(WITH_DEMOS "Build demo binaries" OFF)
+option(WITH_SYSLOG "Build with syslog" OFF)
+option(WITH_JOURNALD "Build with systemd-journal" OFF)
 
-if (${CMAKE_SYSTEM_NAME} STREQUAL Linux)
-    option(WITH_JOURNALD "Build Logger with systemd-journal" N)
-endif()
-
-if(WITH_TIDY)
-	set(CMAKE_CXX_CLANG_TIDY "clang-tidy")
-endif()
-
+# checks
 if(WITH_SYSLOG AND WITH_JOURNALD)
     message(FATAL_ERROR "Cannot configure syslog and journald logger backend at the same time")
 endif()
 
-if(WITH_SYSLOG)
-	add_compile_options("-DWITH_SYSLOG")
-endif()
-
-if (${CMAKE_SYSTEM_NAME} STREQUAL Linux)
-    if(WITH_JOURNALD)
-	    add_compile_options("-DWITH_JOURNALD")
+if(WITH_JOURNALD)
+    if(NOT ${CMAKE_SYSTEM_NAME} STREQUAL Linux)
+	    message(FATAL_ERROR "journald is only available on Linux")
     endif()
 endif()
 
-# Dependencies
-find_package          (PkgConfig REQUIRED)
-find_package		  (Threads REQUIRED)
-set                   (LIBS ${LIBS} pthread)
 
-# Build
-add_subdirectory(source)
-
-if(WITH_DEMOS)
-    add_subdirectory(demos)
-endif()
-
-if(WITH_TESTS OR WITH_DEBUG_DEPLOY)
-    enable_testing()
-    add_subdirectory(tests)
-endif()
-
+# compile options
 # Build flags
-add_compile_options (
+LIST(APPEND COMPILE_OPTIONS 
+    #-Werror # enable once all warnings are fixed
     -Wall
     -Wextra
     -Wno-unused-function
@@ -99,12 +68,114 @@ add_compile_options (
     -Wconversion
     -Wsign-conversion
     -Wlogical-op
-    -Werror
     -Wformat-security
     -Walloc-zero
     -Wcast-align
     -Wredundant-decls
+    -Wno-unknown-warning-option
+)
+
+if(WITH_SYSLOG)
+	LIST(APPEND COMPILE_DEFINITIONS "WITH_SYSLOG")
+endif()
+
+if(WITH_JOURNALD)
+	LIST(APPEND COMPILE_DEFINITIONS "WITH_JOURNALD")
+endif()
+
+# dependencies
+find_package          (PkgConfig REQUIRED)
+find_package		  (Threads REQUIRED)
+
+# library sources
+LIST(APPEND LIB_SRC
+		src/Application.cpp
+        src/KeyFile.cpp
+		src/Logger.cpp)
+
+if (${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
+    LIST(APPEND LIB_SRC
+		src/EPEventLoop.cpp
+		src/EPTimer.cpp
+		src/EPUserEvent.cpp
+		src/EPInotify.cpp
+		src/EPPollable.cpp
     )
+else()
+    LIST(APPEND LIB_SRC
+		src/KQTimer.cpp
+		src/KQEventLoop.cpp
+		src/KQUserEvent.cpp
+		src/KQPathEvent.cpp
+		src/KQPollable.cpp
+		)
+endif()
+
+# library
+add_library(${PROJECT_NAME} STATIC ${LIB_SRC})
+target_link_libraries(${PROJECT_NAME} PUBLIC pthread)
+target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+target_compile_options( ${PROJECT_NAME} PRIVATE ${COMPILE_OPTIONS})
+target_compile_definitions( ${PROJECT_NAME} PUBLIC ${COMPILE_DEFINITIONS})
+
+# demo
+if(WITH_DEMOS)
+    # Logger Demo
+    if (${CMAKE_SYSTEM_NAME} STREQUAL Linux)
+        if(WITH_JOURNALD)
+            pkg_check_modules       (LIBSYSTEMD libsystemd REQUIRED)
+            LIST(APPEND DEMO_LIBS   PkgConfig::libsystemd)
+        endif()
+    endif()
+
+    # KeyFile Demo
+    add_executable(keyfile_demo 
+                    demo/keyfile_demo.cpp)
+    target_link_libraries(keyfile_demo ${DEMO_LIBS} ${PROJECT_NAME})
+    install(TARGETS keyfile_demo RUNTIME DESTINATION bin)
+
+    # Logger Demo
+    add_executable(logger_demo
+                    demo/logger_demo.cpp)
+    target_link_libraries(logger_demo ${DEMO_LIBS} ${PROJECT_NAME})
+    install(TARGETS logger_demo RUNTIME DESTINATION bin)
+
+    # Events Demo
+    add_executable(events_demo
+                    demo/events_demo.cpp)
+    target_link_libraries(events_demo ${DEMO_LIBS} ${PROJECT_NAME})
+    install(TARGETS events_demo RUNTIME DESTINATION bin)
+endif()
+
+# test
+if(WITH_TESTS)
+    enable_testing()
+
+    # GTest
+    find_package(GTest REQUIRED)
+
+    configure_file(
+        ${CMAKE_CURRENT_SOURCE_DIR}/test/assets/key_file_example.conf
+        ${CMAKE_CURRENT_BINARY_DIR}/test/assets/key_file_example.conf)
+
+    # Testcases
+    add_executable(gtest_keyfile_valid 
+        test/gtest_keyfile_valid.cpp)
+    target_compile_options(gtest_keyfile_valid PRIVATE ${COMPILE_OPTIONS})
+    target_include_directories(gtest_keyfile_valid PRIVATE ${GTEST_INCLUDE_DIRS})
+    target_link_libraries(gtest_keyfile_valid
+	    ${PROJECT_NAME}
+	    GTest::gtest
+        GTest::gmock
+    )
+    install(TARGETS gtest_keyfile_valid RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+
+    add_test(   NAME gtest_keyfile_valid 
+                WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+                COMMAND $<TARGET_FILE:gtest_keyfile_valid>
+    )
+
+endif()
 
 # Status reporting
 message (STATUS "CMAKE_BUILD_TYPE: "     ${CMAKE_BUILD_TYPE})
@@ -113,6 +184,3 @@ message (STATUS "WITH_SYSLOG: "          ${WITH_SYSLOG})
 message (STATUS "WITH_JOURNALD: "        ${WITH_JOURNALD})
 message (STATUS "WITH_TESTS: "           ${WITH_TESTS})
 message (STATUS "WITH_DEMOS: "           ${WITH_DEMOS})
-message (STATUS "WITH_TIDY: "            ${WITH_TIDY})
-message (STATUS "WITH_DEBUG_DEPLOY: "    ${WITH_DEBUG_DEPLOY})
-
