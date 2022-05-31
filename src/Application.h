@@ -15,15 +15,15 @@
 #include <cstdlib>
 #include <string>
 
-#include "IApplication.h"
+#include <bswinfra/AsyncQueue.h>
+#include <bswinfra/EventLoop.h>
+#include <bswinfra/IApplication.h>
+#include <bswinfra/KeyFile.h>
+#include <bswinfra/Logger.h>
+#include <bswinfra/Pollable.h>
+#include <bswinfra/Timer.h>
 
-#include "AsyncQueue.h"
-#include "EventLoop.h"
-#include "KeyFile.h"
-#include "Logger.h"
 #include "PathEvent.h"
-#include "Pollable.h"
-#include "Timer.h"
 #include "UserEvent.h"
 
 using namespace bswi::kf;

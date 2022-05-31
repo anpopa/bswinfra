@@ -10,7 +10,8 @@
  */
 
 #include "KQPathEvent.h"
-#include "Exceptions.h"
+
+#include <bswinfra/Exceptions.h>
 
 #include <fcntl.h>
 #include <unistd.h>

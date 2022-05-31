@@ -9,7 +9,7 @@
  *-
  */
 
-#include "KeyFile.h"
+#include <bswinfra/KeyFile.h>
 
 #include <csignal>
 #include <cstdio>

@@ -43,7 +43,7 @@
 #  Working directory where output is generated to.
 #
 # ``COVERAGE_BASE_DIR``
-#  LCOV base directory (defaults to ``${CMAKE_SOURCE_DIR}``).
+#  LCOV base directory (defaults to ``${CMAKE_CURRENT_SOURCE_DIR}``).
 #
 # ``COVERAGE_EXCLUDES``
 #  List of additional exclude patterns.
@@ -112,7 +112,7 @@ if(NOT COVERAGE_DIR)
 endif()
 
 if(NOT COVERAGE_BASE_DIR)
-    set(COVERAGE_BASE_DIR ${CMAKE_SOURCE_DIR})
+    set(COVERAGE_BASE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 endif()
 
 if(NOT COVERAGE_EXCLUDES)
@@ -161,15 +161,15 @@ add_custom_target(coverage
 
     # Compile sources first. (It is not possible to depend on a built-in target such as 'all':
     # https://cmake.org/Bug/view.php?id=8438)
-    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR}
+    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_CURRENT_BINARY_DIR}
 
     # In order to get coverage for files that are not executed in any test, lcov has to be called
     # with --capture --initial before the tests are executed. This base needs to be combined with
     # the output of the --capture call after the tests.
 
-    COMMAND ${LCOV_EXECUTABLE} --zerocounters --directory ${CMAKE_BINARY_DIR} --quiet
+    COMMAND ${LCOV_EXECUTABLE} --zerocounters --directory ${CMAKE_CURRENT_BINARY_DIR} --quiet
     COMMAND ${LCOV_EXECUTABLE} --capture --initial --no-external --quiet
-                               --directory ${CMAKE_BINARY_DIR}
+                               --directory ${CMAKE_CURRENT_BINARY_DIR}
                                --base-directory ${COVERAGE_BASE_DIR}
                                --output-file ${COVERAGE_DIR}/${PROJECT_NAME}.coverage_base.info
                                ${_coverage_gcov_wrapper}
@@ -180,7 +180,7 @@ add_custom_target(coverage
     COMMAND ${CMAKE_CTEST_COMMAND} --output-on-failure "\$\${ARGS}" || true
 
     COMMAND ${LCOV_EXECUTABLE} --capture --no-external --quiet
-                               --directory ${CMAKE_BINARY_DIR}
+                               --directory ${CMAKE_CURRENT_BINARY_DIR}
                                --output-file ${COVERAGE_DIR}/${PROJECT_NAME}.coverage_test.info
                                --base-directory ${COVERAGE_BASE_DIR}
                                --rc lcov_branch_coverage=${_coverage_enable_branch}

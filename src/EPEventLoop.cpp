@@ -4,14 +4,15 @@
  * @date      2021-2022
  * @author    Alin Popa <alin.popa@fxdata.ro>
  * @copyright MIT
- * @brief     BSWInfra KQEventLoop Class
- * @details   KQueue based EventLoop implementation class
+ * @brief     BSWInfra EPEventLoop Class
+ * @details   EPoll based EventLoop implementation class
  *-
  */
 
-#include "KQEventLoop.h"
-#include "Exceptions.h"
-#include "KQTypes.h"
+#include <bswinfra/EPEventLoop.h>
+#include <bswinfra/EPTypes.h>
+#include <bswinfra/Exceptions.h>
+#include <bswinfra/Logger.h>
 
 #include <thread>
 #include <unistd.h>
@@ -28,10 +29,8 @@ namespace bswi::event
 
 static void event_worker(void *event_loop)
 {
-  auto *eventLoop = reinterpret_cast<KQEventLoop *>(event_loop);
-  struct kevent events[eventLoop->m_max_events];
-  struct timespec timeout {
-  };
+  auto *eventLoop = reinterpret_cast<EPEventLoop *>(event_loop);
+  struct epoll_event events[eventLoop->m_max_events];
   int eventCount;
 
   if (eventLoop->isStarted()) {
@@ -40,9 +39,6 @@ static void event_worker(void *event_loop)
 
   eventLoop->setStarted(true);
   eventLoop->setRunning(true);
-
-  timeout.tv_sec = eventLoop->m_pollInterval / 1000;
-  timeout.tv_nsec = static_cast<long>((eventLoop->m_pollInterval % 1000) * 1000000);
 
   do {
     // Commit any changes to our lists during last loop
@@ -59,8 +55,8 @@ static void event_worker(void *event_loop)
       source->setPolled(false);
     });
 
-    eventCount =
-        kevent(eventLoop->getKqueue(), nullptr, 0, events, eventLoop->m_max_events, &timeout);
+    eventCount = epoll_wait(
+        eventLoop->getEpollFD(), events, eventLoop->m_max_events, eventLoop->m_pollInterval);
 
     if (eventCount == -1) {
       break;
@@ -73,37 +69,36 @@ static void event_worker(void *event_loop)
     for (int i = 0; i < eventCount; i++) {
       bool foundValid = false;
 
-      eventLoop->getHighPriorityQueue().foreach ([i, &events, &foundValid](
-                                                     const std::shared_ptr<IEventSource> source) {
-        if (any_cast<KEventDescriptor *>(source->getDescriptor())->ev.ident == events[i].ident) {
-          if (source->check(events[i].flags)) {
-            source->setPolled(true);
-            foundValid = true;
-          }
-        }
-      });
+      eventLoop->getHighPriorityQueue().foreach (
+          [i, &events, &foundValid](const std::shared_ptr<IEventSource> source) {
+            if (any_cast<EPollDescriptor *>(source->getDescriptor())->fd == events[i].data.fd) {
+              if (source->check(events[i].events)) {
+                source->setPolled(true);
+                foundValid = true;
+              }
+            }
+          });
 
       if (foundValid) {
         continue;
       }
 
-      eventLoop->getNormalPriorityQueue().foreach ([i, &events, &foundValid](
-                                                       const std::shared_ptr<IEventSource> source) {
-        if (any_cast<KEventDescriptor *>(source->getDescriptor())->ev.ident == events[i].ident) {
-          if (source->check(events[i].flags)) {
-            source->setPolled(true);
-            foundValid = true;
-          }
-        }
-      });
+      eventLoop->getNormalPriorityQueue().foreach (
+          [i, &events, &foundValid](const std::shared_ptr<IEventSource> source) {
+            if (any_cast<EPollDescriptor *>(source->getDescriptor())->fd == events[i].data.fd) {
+              if (source->check(events[i].events)) {
+                source->setPolled(true);
+                foundValid = true;
+              }
+            }
+          });
 
       if (foundValid) {
         continue;
       }
 
-      // Remove sporious event
-      events[i].flags = EV_DELETE;
-      kevent(eventLoop->getKqueue(), &events[i], 1, nullptr, 0, nullptr);
+      // Remove spurious event
+      epoll_ctl(eventLoop->getEpollFD(), EPOLL_CTL_DEL, events[i].data.fd, nullptr);
     }
 
     eventLoop->getHighPriorityQueue().foreach (
@@ -133,59 +128,51 @@ static void event_worker(void *event_loop)
   }
 }
 
-KQEventLoop::KQEventLoop(const string &name, size_t poll_usec, bool own_thread)
+EPEventLoop::EPEventLoop(const string &name, size_t poll_usec, bool own_thread)
 : IEventLoop(name, poll_usec, own_thread)
 {
-  if ((m_kqFd = kqueue()) < 0) {
+  if ((m_epollFd = epoll_create1(0 | EPOLL_CLOEXEC)) < 0) {
     throw bswi::except::CreateDescriptor();
   }
 }
 
-KQEventLoop::~KQEventLoop()
+EPEventLoop::~EPEventLoop()
 {
   stop();
 }
 
-auto KQEventLoop::addSource(const shared_ptr<IEventSource> source, IEventSource::Priority priority)
+auto EPEventLoop::addSource(const shared_ptr<IEventSource> source, IEventSource::Priority priority)
     -> int
 {
-  auto *d = any_cast<KEventDescriptor *>(source->getDescriptor());
-
-  d->kq = m_kqFd;
-  if (d->enable) {
-    d->ev.flags = EV_ADD | EV_CLEAR | EV_ENABLE | EV_EOF;
-  }
+  int fd = any_cast<EPollDescriptor *>(source->getDescriptor())->fd;
+  struct epoll_event *ev = &any_cast<EPollDescriptor *>(source->getDescriptor())->ev;
 
   if (priority != IEventSource::Priority::Normal) {
     source->setPriority(priority);
   }
   if (source->getPriority() == IEventSource::Priority::High) {
     getHighPriorityQueue().append(source);
-    if (d->enable) {
-      if (kevent(m_kqFd, &d->ev, 1, nullptr, 0, nullptr) == -1) {
-        getHighPriorityQueue().remove(source);
-        return -1;
-      }
+    if (epoll_ctl(m_epollFd, EPOLL_CTL_ADD, fd, ev) == -1) {
+      getHighPriorityQueue().remove(source);
+      return -1;
     }
   } else {
     getNormalPriorityQueue().append(source);
-    if (d->enable) {
-      if (kevent(m_kqFd, &d->ev, 1, nullptr, 0, nullptr) == -1) {
-        getNormalPriorityQueue().remove(source);
-        return -1;
-      }
+    if (epoll_ctl(m_epollFd, EPOLL_CTL_ADD, fd, ev) == -1) {
+      getNormalPriorityQueue().remove(source);
+      return -1;
     }
   }
 
   return 0;
 }
 
-auto KQEventLoop::removeSource(const shared_ptr<IEventSource> source) -> int
+auto EPEventLoop::removeSource(const shared_ptr<IEventSource> source) -> int
 {
-  auto *d = any_cast<KEventDescriptor *>(source->getDescriptor());
+  int fd = any_cast<EPollDescriptor *>(source->getDescriptor())->fd;
+  struct epoll_event *ev = &any_cast<EPollDescriptor *>(source->getDescriptor())->ev;
 
-  d->ev.flags = EV_DELETE;
-  auto status = kevent(m_kqFd, &d->ev, 1, nullptr, 0, nullptr);
+  auto status = epoll_ctl(m_epollFd, EPOLL_CTL_DEL, fd, ev);
   source->finalize(); // let source finalize before we remove reference
 
   if (source->getPriority() == IEventSource::Priority::High) {
@@ -197,7 +184,7 @@ auto KQEventLoop::removeSource(const shared_ptr<IEventSource> source) -> int
   return status;
 }
 
-auto KQEventLoop::removeSource(const string &sourceName) -> int
+auto EPEventLoop::removeSource(const string &sourceName) -> int
 {
   bool found = false;
   int status = -1;
@@ -225,7 +212,7 @@ auto KQEventLoop::removeSource(const string &sourceName) -> int
   return status;
 }
 
-void KQEventLoop::triggerSource(const string &sourceName)
+void EPEventLoop::triggerSource(const string &sourceName)
 {
   getHighPriorityQueue().foreach ([&sourceName](const std::shared_ptr<IEventSource> source) {
     if (source->getName() == sourceName) {
@@ -240,7 +227,7 @@ void KQEventLoop::triggerSource(const string &sourceName)
   });
 }
 
-void KQEventLoop::start()
+void EPEventLoop::start()
 {
   if (isStarted()) {
     return;
@@ -254,12 +241,12 @@ void KQEventLoop::start()
   }
 }
 
-void KQEventLoop::stop()
+void EPEventLoop::stop()
 {
   if (isStarted()) {
-    if (m_kqFd > 0) {
-      close(m_kqFd);
-      m_kqFd = -1;
+    if (m_epollFd > 0) {
+      close(m_epollFd);
+      m_epollFd = -1;
     }
 
     if (ownThread()) {

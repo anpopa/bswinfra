@@ -11,8 +11,8 @@
 
 #pragma once
 
-#include "EPTypes.h"
-#include "IPollable.h"
+#include <bswinfra/EPTypes.h>
+#include <bswinfra/IPollable.h>
 
 namespace bswi::event
 {

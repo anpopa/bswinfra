@@ -9,7 +9,7 @@
  *-
  */
 
-#include "EPPollable.h"
+#include <bswinfra/EPPollable.h>
 
 using std::function;
 using std::string;

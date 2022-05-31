@@ -9,7 +9,8 @@
  *-
  */
 
-#include "Logger.h"
+#include <bswinfra/Logger.h>
+
 #ifdef WITH_SYSLOG
 #include <syslog.h>
 #endif
