@@ -162,15 +162,15 @@ auto IE2PE(unsigned events) -> unsigned
   return pathEvents;
 }
 
-auto PF2IF(unsigned flags) -> unsigned
+[[maybe_unused]] auto PF2IF(unsigned flags) -> unsigned
 {
   unsigned inotifyFlags = 0;
 
   if ((flags & Flag::NonBlock) == Flag::NonBlock) {
-    flags |= IN_NONBLOCK;
+    inotifyFlags |= IN_NONBLOCK;
   }
   if ((flags & Flag::CloseExec) == Flag::CloseExec) {
-    flags |= IN_CLOEXEC;
+    inotifyFlags |= IN_CLOEXEC;
   }
 
   return inotifyFlags;
@@ -181,10 +181,10 @@ auto PF2IF(unsigned flags) -> unsigned
   unsigned pathFlags = 0;
 
   if ((flags & IN_NONBLOCK) == IN_NONBLOCK) {
-    flags |= Flag::NonBlock;
+    pathFlags |= Flag::NonBlock;
   }
   if ((flags & IN_CLOEXEC) == IN_CLOEXEC) {
-    flags |= Flag::CloseExec;
+    pathFlags |= Flag::CloseExec;
   }
 
   return pathFlags;

@@ -68,8 +68,10 @@ EPTimer::~EPTimer()
 
 auto EPTimer::start(uint64_t usec, bool repeat) -> int
 {
-  struct itimerspec period = {0};
-  struct timespec now = {0};
+  struct itimerspec period {
+  };
+  struct timespec now {
+  };
 
   if (clock_gettime(CLOCK_MONOTONIC, &now) == -1) {
     return -1;
@@ -97,7 +99,8 @@ auto EPTimer::start(uint64_t usec, bool repeat) -> int
 
 auto EPTimer::stop() -> int
 {
-  struct itimerspec period = {0};
+  struct itimerspec period {
+  };
 
   if (!m_armed) {
     return 0;
