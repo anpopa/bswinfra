@@ -32,7 +32,6 @@ static void event_worker(void *event_loop)
   struct kevent events[eventLoop->m_max_events];
   struct timespec timeout {
   };
-  int eventCount;
 
   if (eventLoop->isStarted()) {
     return;
@@ -45,6 +44,8 @@ static void event_worker(void *event_loop)
   timeout.tv_nsec = static_cast<long>((eventLoop->m_pollInterval % 1000) * 1000000);
 
   do {
+    int eventCount;
+
     // Commit any changes to our lists during last loop
     eventLoop->getHighPriorityQueue().commit();
     eventLoop->getNormalPriorityQueue().commit();

@@ -31,7 +31,6 @@ static void event_worker(void *event_loop)
 {
   auto *eventLoop = reinterpret_cast<EPEventLoop *>(event_loop);
   struct epoll_event events[eventLoop->m_max_events];
-  int eventCount;
 
   if (eventLoop->isStarted()) {
     return;
@@ -41,6 +40,8 @@ static void event_worker(void *event_loop)
   eventLoop->setRunning(true);
 
   do {
+    int eventCount;
+
     // Commit any changes to our lists during last loop
     eventLoop->getHighPriorityQueue().commit();
     eventLoop->getNormalPriorityQueue().commit();

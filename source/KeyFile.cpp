@@ -11,6 +11,7 @@
 
 #include "KeyFile.h"
 
+#include <algorithm>
 #include <iostream>
 #include <sstream>
 
@@ -29,10 +30,11 @@ static int unique_id = 0;
 
 auto Section::getProperty(const string &key) -> optional<Property>
 {
-  for (auto property : properties) {
-    if (property.key == key) {
-      return optional<reference_wrapper<Property>>{property};
-    }
+  auto has_property = [&key](const Property &prop) { return prop.key == key; };
+  auto result = std::find_if(std::begin(properties), std::end(properties), has_property);
+
+  if (result != std::end(properties)) {
+    return optional<reference_wrapper<Property>>{*result};
   }
 
   return nullopt;
@@ -40,10 +42,11 @@ auto Section::getProperty(const string &key) -> optional<Property>
 
 auto Section::getValue(const string &key) -> optional<string>
 {
-  for (auto property : properties) {
-    if (property.key == key) {
-      return optional<reference_wrapper<string>>{property.value};
-    }
+  auto has_property = [&key](const Property &prop) { return prop.key == key; };
+  auto result = std::find_if(std::begin(properties), std::end(properties), has_property);
+
+  if (result != std::end(properties)) {
+    return optional<reference_wrapper<string>>{(*result).value};
   }
 
   return nullopt;
@@ -211,23 +214,23 @@ auto KeyFile::getSections() -> const vector<Section> &
 
 auto KeyFile::getSections(const string &sectionName) -> vector<Section>
 {
+  auto has_section = [&sectionName](const Section &section) { return section.name == sectionName; };
   vector<Section> sections;
 
-  for (auto &section : m_sections) {
-    if (section.name == sectionName) {
-      sections.push_back(section);
-    }
-  }
+  std::copy_if(m_sections.begin(), m_sections.end(), std::back_inserter(sections), has_section);
 
   return sections;
 }
 
 auto KeyFile::getSection(const string &sectionName, int id) -> optional<Section>
 {
-  for (auto section : m_sections) {
-    if ((section.name == sectionName) && (id < 0 ? true : (section.id == id))) {
-      return optional<reference_wrapper<Section>>{section};
-    }
+  auto has_section = [&sectionName, &id](const Section &section) {
+    return ((section.name == sectionName) && (id < 0 ? true : (section.id == id)));
+  };
+  auto result = std::find_if(std::begin(m_sections), std::end(m_sections), has_section);
+
+  if (result != std::end(m_sections)) {
+    return optional<reference_wrapper<Section>>{*result};
   }
 
   return nullopt;
@@ -248,10 +251,13 @@ auto KeyFile::getProperties(const string &sectionName, int id) -> vector<Propert
 auto KeyFile::getProperty(const string &sectionName, int id, const string &key)
     -> optional<Property>
 {
-  for (auto section : m_sections) {
-    if ((section.name == sectionName) && (id < 0 ? true : (section.id == id))) {
-      return section.getProperty(key);
-    }
+  auto has_section = [&sectionName, &id](const Section &section) {
+    return ((section.name == sectionName) && (id < 0 ? true : (section.id == id)));
+  };
+  auto result = std::find_if(std::begin(m_sections), std::end(m_sections), has_section);
+
+  if (result != std::end(m_sections)) {
+    return (*result).getProperty(key);
   }
 
   return nullopt;
@@ -260,10 +266,13 @@ auto KeyFile::getProperty(const string &sectionName, int id, const string &key)
 auto KeyFile::getPropertyValue(const string &sectionName, int id, const string &key)
     -> optional<string>
 {
-  for (auto section : m_sections) {
-    if ((section.name == sectionName) && (id < 0 ? true : (section.id == id))) {
-      return section.getValue(key);
-    }
+  auto has_section = [&sectionName, &id](const Section &section) {
+    return ((section.name == sectionName) && (id < 0 ? true : (section.id == id)));
+  };
+  auto result = std::find_if(std::begin(m_sections), std::end(m_sections), has_section);
+
+  if (result != std::end(m_sections)) {
+    return (*result).getValue(key);
   }
 
   return nullopt;

@@ -190,7 +190,7 @@ auto KQPathEvent::addWatch(const string &path, unsigned eventMask) -> int
   std::scoped_lock lk(m_watchesMutex);
 
   auto search = m_watches.find(path);
-  int fd = -1;
+  int fd;
 
   if (search != m_watches.end()) {
     fd = search->second;

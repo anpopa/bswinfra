@@ -21,7 +21,7 @@ namespace bswi::event
 typedef struct _keventDescriptor {
   struct kevent ev;
   bool enable;
-  uintptr_t fd;
+  intptr_t fd;
   int kq;
 } KEventDescriptor;
 

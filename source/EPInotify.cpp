@@ -201,10 +201,9 @@ EPInotify::EPInotify(const string &name,
         __attribute__((aligned(__alignof__(struct inotify_event))));
     const struct inotify_event *event;
     bool status = true;
-    ssize_t sz;
 
     do {
-      sz = read(m_epollDescriptor.fd, &buf, sizeof(buf));
+      ssize_t sz = read(m_epollDescriptor.fd, &buf, sizeof(buf));
       if (sz < 0 && errno != EAGAIN) {
         status = false;
       } else if (sz <= 0) {

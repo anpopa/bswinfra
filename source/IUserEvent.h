@@ -24,10 +24,10 @@ public:
   explicit IUserEvent(const std::string &name,
                       const std::function<bool()> &callback,
                       Priority priority = Priority::Normal)
+  : m_callback(callback)
   {
     m_name = name;
     m_priority = priority;
-    m_callback = callback;
     setPrepare([]() { return true; });
     setCheck([](int) { return true; });
   }
