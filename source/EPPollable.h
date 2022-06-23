@@ -29,6 +29,11 @@ public:
   : IPollable(name)
   {
   }
+  explicit EPPollable(const std::string &name, int fd)
+  : IPollable(name, fd)
+  {
+  }
+  EPPollable() = delete;
 
   virtual ~EPPollable() = default;
 

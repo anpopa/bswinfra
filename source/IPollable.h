@@ -29,12 +29,16 @@ public:
   } Events;
 
   explicit IPollable(const std::string &name) { m_name = name; }
-
-  IPollable(const std::string &name,
-            const std::function<bool()> &callback,
-            int fd,
-            int events,
-            Priority priority = Priority::Normal)
+  explicit IPollable(const std::string &name, int fd)
+  {
+    m_name = name;
+    m_fd = fd;
+  }
+  explicit IPollable(const std::string &name,
+                     const std::function<bool()> &callback,
+                     int fd,
+                     int events,
+                     Priority priority = Priority::Normal)
   {
     m_name = name;
     m_fd = fd;

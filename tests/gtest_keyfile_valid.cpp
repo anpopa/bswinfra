@@ -35,8 +35,8 @@ protected:
 };
 
 GTestKeyValueValid::GTestKeyValueValid()
+: m_keyfile(make_unique<KeyFile>(KeyFile("assets/key_file_example.conf")))
 {
-  m_keyfile = make_unique<KeyFile>(KeyFile("assets/key_file_example.conf"));
 }
 
 GTestKeyValueValid::~GTestKeyValueValid() {}

@@ -30,6 +30,11 @@ public:
   : IPollable(name)
   {
   }
+  explicit KQPollable(const std::string &name, int fd)
+  : IPollable(name, fd)
+  {
+  }
+  KQPollable() = delete;
 
   virtual ~KQPollable() = default;
 
