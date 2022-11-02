@@ -18,7 +18,7 @@ using std::string;
 namespace bswi::event
 {
 
-auto pollableEventsToKqEvents(int events) -> int
+auto pollableEventsToKqEvents(unsigned events) -> int
 {
   int keventEvents = 0;
 
@@ -29,8 +29,11 @@ auto pollableEventsToKqEvents(int events) -> int
   return keventEvents;
 }
 
-KQPollable::KQPollable(
-    const string &name, const function<bool()> &callback, int fd, int events, Priority priority)
+KQPollable::KQPollable(const string &name,
+                       const function<bool()> &callback,
+                       int fd,
+                       unsigned events,
+                       Priority priority)
 : IPollable(name, callback, fd, events, priority)
 {
   m_keventDescriptor.fd = m_fd;
@@ -50,7 +53,7 @@ KQPollable::KQPollable(
 
 void KQPollable::lateSetup(const std::function<bool()> &callback,
                            int fd,
-                           int events,
+                           unsigned events,
                            Priority priority)
 {
   IPollable::lateSetup(callback, fd, events, priority);

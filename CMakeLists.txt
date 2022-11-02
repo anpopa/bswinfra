@@ -62,18 +62,6 @@ find_package          (PkgConfig REQUIRED)
 find_package		  (Threads REQUIRED)
 set                   (LIBS ${LIBS} pthread)
 
-# Build
-add_subdirectory(source)
-
-if(WITH_DEMOS)
-    add_subdirectory(demos)
-endif()
-
-if(WITH_TESTS OR WITH_DEBUG_DEPLOY)
-    enable_testing()
-    add_subdirectory(tests)
-endif()
-
 # Build flags
 add_compile_options (
     -Wall
@@ -105,6 +93,18 @@ add_compile_options (
     -Wcast-align
     -Wredundant-decls
     )
+
+# Build
+add_subdirectory(source)
+
+if(WITH_DEMOS)
+    add_subdirectory(demos)
+endif()
+
+if(WITH_TESTS OR WITH_DEBUG_DEPLOY)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
 
 # Status reporting
 message (STATUS "CMAKE_BUILD_TYPE: "     ${CMAKE_BUILD_TYPE})

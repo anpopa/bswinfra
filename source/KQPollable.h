@@ -23,7 +23,7 @@ public:
   explicit KQPollable(const std::string &name,
                       const std::function<bool()> &callback,
                       int fd,
-                      int events,
+                      unsigned events,
                       Priority priority = Priority::Normal);
 
   explicit KQPollable(const std::string &name)
@@ -38,8 +38,10 @@ public:
 
   virtual ~KQPollable() = default;
 
-  void
-  lateSetup(const std::function<bool()> &callback, int fd, int events, Priority priority) final;
+  void lateSetup(const std::function<bool()> &callback,
+                 int fd,
+                 unsigned events,
+                 Priority priority) final;
 
 private:
   KEventDescriptor m_keventDescriptor = {};

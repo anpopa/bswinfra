@@ -75,7 +75,7 @@ static void event_worker(void *event_loop)
       eventLoop->getHighPriorityQueue().foreach (
           [i, &events, &foundValid](const std::shared_ptr<IEventSource> source) {
             if (any_cast<EPollDescriptor *>(source->getDescriptor())->fd == events[i].data.fd) {
-              if (source->check(static_cast<int>(events[i].events))) {
+              if (source->check(events[i].events)) {
                 source->setPolled(true);
                 foundValid = true;
               }
@@ -89,7 +89,7 @@ static void event_worker(void *event_loop)
       eventLoop->getNormalPriorityQueue().foreach (
           [i, &events, &foundValid](const std::shared_ptr<IEventSource> source) {
             if (any_cast<EPollDescriptor *>(source->getDescriptor())->fd == events[i].data.fd) {
-              if (source->check(static_cast<int>(events[i].events))) {
+              if (source->check(events[i].events)) {
                 source->setPolled(true);
                 foundValid = true;
               }

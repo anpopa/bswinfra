@@ -37,7 +37,7 @@ public:
   explicit IPollable(const std::string &name,
                      const std::function<bool()> &callback,
                      int fd,
-                     int events,
+                     unsigned events,
                      Priority priority = Priority::Normal)
   {
     m_name = name;
@@ -50,7 +50,7 @@ public:
   }
 
   virtual void
-  lateSetup(const std::function<bool()> &callback, int fd, int events, Priority priority)
+  lateSetup(const std::function<bool()> &callback, int fd, unsigned events, Priority priority)
   {
     m_fd = fd;
     m_events = events;
@@ -65,7 +65,7 @@ public:
 
 protected:
   int m_fd{};
-  int m_events{};
+  unsigned m_events{};
 };
 
 } // namespace bswi::event

@@ -49,7 +49,7 @@ public:
     return true;
   }
 
-  bool check(int events)
+  bool check(unsigned events)
   {
     if (m_check != nullptr) {
       return m_check(events);
@@ -83,7 +83,10 @@ public:
 protected:
   [[maybe_unused]] void setPrepare(const std::function<bool()> &callback) { m_prepare = callback; }
 
-  [[maybe_unused]] void setCheck(const std::function<bool(int)> &callback) { m_check = callback; }
+  [[maybe_unused]] void setCheck(const std::function<bool(unsigned)> &callback)
+  {
+    m_check = callback;
+  }
 
   [[maybe_unused]] void setDispatch(const std::function<bool()> &callback)
   {
@@ -105,11 +108,11 @@ protected:
   bool m_polled = false; // Will only be updated on event loop
 
 private:
-  std::function<bool()> m_prepare = nullptr;         // Called before event sources are polled
-  std::function<bool(int events)> m_check = nullptr; // Called after events sources are polled
-  std::function<bool()> m_dispatch = nullptr;        // Called to dispatch the event source
-  std::function<void()> m_finalize = nullptr;        // Called after event source is destroyed
-  std::function<bool()> m_trigger = nullptr;         // Use to trigger event source explicitly
+  std::function<bool()> m_prepare = nullptr;              // Called before event sources are polled
+  std::function<bool(unsigned events)> m_check = nullptr; // Called after events sources are polled
+  std::function<bool()> m_dispatch = nullptr;             // Called to dispatch the event source
+  std::function<void()> m_finalize = nullptr;             // Called after event source is destroyed
+  std::function<bool()> m_trigger = nullptr;              // Use to trigger event source explicitly
 };
 
 } // namespace bswi::event

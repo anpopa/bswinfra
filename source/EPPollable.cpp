@@ -17,7 +17,7 @@ using std::string;
 namespace bswi::event
 {
 
-auto pollableEventsToEpollEvents(int events) -> uint32_t
+auto pollableEventsToEpollEvents(unsigned events) -> uint32_t
 {
   uint32_t epollEvents = 0;
 
@@ -37,8 +37,11 @@ auto pollableEventsToEpollEvents(int events) -> uint32_t
   return epollEvents;
 }
 
-EPPollable::EPPollable(
-    const string &name, const function<bool()> &callback, int fd, int events, Priority priority)
+EPPollable::EPPollable(const string &name,
+                       const function<bool()> &callback,
+                       int fd,
+                       unsigned events,
+                       Priority priority)
 : IPollable(name, callback, fd, events, priority)
 {
   m_epollDescriptor.fd = m_fd;
@@ -49,7 +52,7 @@ EPPollable::EPPollable(
 
 void EPPollable::lateSetup(const std::function<bool()> &callback,
                            int fd,
-                           int events,
+                           unsigned events,
                            Priority priority)
 {
   IPollable::lateSetup(callback, fd, events, priority);
