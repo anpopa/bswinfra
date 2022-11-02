@@ -17,21 +17,21 @@ using std::string;
 namespace bswi::event
 {
 
-auto pollableEventsToEpollEvents(int events) -> int
+auto pollableEventsToEpollEvents(int events) -> uint32_t
 {
-  int epollEvents = 0;
+  uint32_t epollEvents = 0;
 
   if ((events & IPollable::Events::Level) == IPollable::Events::Level) {
-    epollEvents |= static_cast<int>(EPOLLIN);
+    epollEvents |= EPOLLIN;
   }
   if ((events & IPollable::Events::Edge) == IPollable::Events::Edge) {
-    epollEvents |= static_cast<int>(EPOLLET);
+    epollEvents |= EPOLLET;
   }
   if ((events & IPollable::Events::OneShot) == IPollable::Events::OneShot) {
-    epollEvents |= static_cast<int>(EPOLLONESHOT);
+    epollEvents |= EPOLLONESHOT;
   }
   if ((events & IPollable::Events::Wakeup) == IPollable::Events::Wakeup) {
-    epollEvents |= static_cast<int>(EPOLLWAKEUP);
+    epollEvents |= EPOLLWAKEUP;
   }
 
   return epollEvents;

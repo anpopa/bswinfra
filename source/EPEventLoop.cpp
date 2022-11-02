@@ -56,8 +56,10 @@ static void event_worker(void *event_loop)
       source->setPolled(false);
     });
 
-    eventCount = epoll_wait(
-        eventLoop->getEpollFD(), events, eventLoop->m_max_events, eventLoop->m_pollInterval);
+    eventCount = epoll_wait(eventLoop->getEpollFD(),
+                            events,
+                            static_cast<int>(eventLoop->m_max_events),
+                            static_cast<int>(eventLoop->m_pollInterval));
 
     if (eventCount == -1) {
       break;
@@ -73,7 +75,7 @@ static void event_worker(void *event_loop)
       eventLoop->getHighPriorityQueue().foreach (
           [i, &events, &foundValid](const std::shared_ptr<IEventSource> source) {
             if (any_cast<EPollDescriptor *>(source->getDescriptor())->fd == events[i].data.fd) {
-              if (source->check(events[i].events)) {
+              if (source->check(static_cast<int>(events[i].events))) {
                 source->setPolled(true);
                 foundValid = true;
               }
@@ -87,7 +89,7 @@ static void event_worker(void *event_loop)
       eventLoop->getNormalPriorityQueue().foreach (
           [i, &events, &foundValid](const std::shared_ptr<IEventSource> source) {
             if (any_cast<EPollDescriptor *>(source->getDescriptor())->fd == events[i].data.fd) {
-              if (source->check(events[i].events)) {
+              if (source->check(static_cast<int>(events[i].events))) {
                 source->setPolled(true);
                 foundValid = true;
               }

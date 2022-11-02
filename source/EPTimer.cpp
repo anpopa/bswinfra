@@ -68,21 +68,19 @@ EPTimer::~EPTimer()
 
 auto EPTimer::start(uint64_t usec, bool repeat) -> int
 {
-  struct itimerspec period {
-  };
-  struct timespec now {
-  };
+  struct itimerspec period = {};
+  struct timespec now = {};
 
   if (clock_gettime(CLOCK_MONOTONIC, &now) == -1) {
     return -1;
   }
 
-  period.it_value.tv_sec = now.tv_sec + (usec / 1000000);
-  period.it_value.tv_nsec = now.tv_nsec + (usec % 1000000 * 1000);
+  period.it_value.tv_sec = now.tv_sec + (static_cast<long>(usec) / 1000000);
+  period.it_value.tv_nsec = now.tv_nsec + (static_cast<long>(usec) % 1000000 * 1000);
 
   if (repeat) {
-    period.it_interval.tv_sec = static_cast<uint64_t>(usec / 1000000);
-    period.it_interval.tv_nsec = static_cast<uint64_t>(usec % 1000000 * 1000);
+    period.it_interval.tv_sec = static_cast<long>(usec / 1000000);
+    period.it_interval.tv_nsec = static_cast<long>(usec % 1000000 * 1000);
   } else {
     period.it_interval.tv_sec = 0;
     period.it_interval.tv_nsec = 0;
@@ -99,8 +97,7 @@ auto EPTimer::start(uint64_t usec, bool repeat) -> int
 
 auto EPTimer::stop() -> int
 {
-  struct itimerspec period {
-  };
+  struct itimerspec period = {};
 
   if (!m_armed) {
     return 0;
