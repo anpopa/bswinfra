@@ -161,18 +161,18 @@ auto KQEventLoop::addSource(const shared_ptr<IEventSource> source, IEventSource:
     source->setPriority(priority);
   }
   if (source->getPriority() == IEventSource::Priority::High) {
-    getHighPriorityQueue().append(source);
+    getHighPriorityQueue().append(source, true);
     if (d->enable) {
       if (kevent(m_kqFd, &d->ev, 1, nullptr, 0, nullptr) == -1) {
-        getHighPriorityQueue().remove(source);
+        getHighPriorityQueue().remove(source, true);
         return -1;
       }
     }
   } else {
-    getNormalPriorityQueue().append(source);
+    getNormalPriorityQueue().append(source, true);
     if (d->enable) {
       if (kevent(m_kqFd, &d->ev, 1, nullptr, 0, nullptr) == -1) {
-        getNormalPriorityQueue().remove(source);
+        getNormalPriorityQueue().remove(source, true);
         return -1;
       }
     }
@@ -190,9 +190,9 @@ auto KQEventLoop::removeSource(const shared_ptr<IEventSource> source) -> int
   source->finalize(); // let source finalize before we remove reference
 
   if (source->getPriority() == IEventSource::Priority::High) {
-    getHighPriorityQueue().remove(source);
+    getHighPriorityQueue().remove(source, true);
   } else {
-    getNormalPriorityQueue().remove(source);
+    getNormalPriorityQueue().remove(source, true);
   }
 
   return status;

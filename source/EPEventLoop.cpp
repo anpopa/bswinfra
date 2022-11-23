@@ -154,15 +154,15 @@ auto EPEventLoop::addSource(const shared_ptr<IEventSource> source, IEventSource:
     source->setPriority(priority);
   }
   if (source->getPriority() == IEventSource::Priority::High) {
-    getHighPriorityQueue().append(source);
+    getHighPriorityQueue().append(source, true);
     if (epoll_ctl(m_epollFd, EPOLL_CTL_ADD, fd, ev) == -1) {
-      getHighPriorityQueue().remove(source);
+      getHighPriorityQueue().remove(source, true);
       return -1;
     }
   } else {
-    getNormalPriorityQueue().append(source);
+    getNormalPriorityQueue().append(source, true);
     if (epoll_ctl(m_epollFd, EPOLL_CTL_ADD, fd, ev) == -1) {
-      getNormalPriorityQueue().remove(source);
+      getNormalPriorityQueue().remove(source, true);
       return -1;
     }
   }
@@ -179,9 +179,9 @@ auto EPEventLoop::removeSource(const shared_ptr<IEventSource> source) -> int
   source->finalize(); // let source finalize before we remove reference
 
   if (source->getPriority() == IEventSource::Priority::High) {
-    getHighPriorityQueue().remove(source);
+    getHighPriorityQueue().remove(source, true);
   } else {
-    getNormalPriorityQueue().remove(source);
+    getNormalPriorityQueue().remove(source, true);
   }
 
   return status;
