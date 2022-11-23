@@ -16,6 +16,8 @@
 
 #include <thread>
 #include <unistd.h>
+#include <iostream>
+#include <errno.h>
 
 using std::any_cast;
 using std::mutex;
@@ -179,9 +181,9 @@ auto EPEventLoop::removeSource(const shared_ptr<IEventSource> source) -> int
   source->finalize(); // let source finalize before we remove reference
 
   if (source->getPriority() == IEventSource::Priority::High) {
-    getHighPriorityQueue().remove(source, true);
+    getHighPriorityQueue().remove(source);
   } else {
-    getNormalPriorityQueue().remove(source, true);
+    getNormalPriorityQueue().remove(source);
   }
 
   return status;
