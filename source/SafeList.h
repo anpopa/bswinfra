@@ -32,23 +32,25 @@ public:
   void append(const T &entry, bool sync = false)
   {
     std::scoped_lock lk(m_mutex);
-    m_add.insert(entry);
     if (sync) {
       auto it = find(m_queue.begin(), m_queue.end(), entry);
       if (it == m_queue.end()) {
         m_queue.emplace_back(entry);
       }
+    } else {
+      m_add.insert(entry);
     }
   }
   void remove(const T &entry, bool sync = false)
   {
     std::scoped_lock lk(m_mutex);
-    m_rem.insert(entry);
     if (sync) {
       auto it = find(m_queue.begin(), m_queue.end(), entry);
       if (it != m_queue.end()) {
         m_queue.erase(it);
       }
+    } else {
+      m_rem.insert(entry);
     }
   }
   void commit()

@@ -14,10 +14,10 @@
 #include "Exceptions.h"
 #include "Logger.h"
 
+#include <errno.h>
+#include <iostream>
 #include <thread>
 #include <unistd.h>
-#include <iostream>
-#include <errno.h>
 
 using std::any_cast;
 using std::mutex;
