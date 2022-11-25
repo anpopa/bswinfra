@@ -44,7 +44,16 @@ static void event_worker(void *event_loop)
   timeout.tv_nsec = static_cast<long>((eventLoop->m_pollInterval % 1000) * 1000000);
 
   do {
-    int eventCount;
+    int eventCount =
+        kevent(eventLoop->getKqueue(), nullptr, 0, events, eventLoop->m_max_events, &timeout);
+
+    if (eventCount == -1) {
+      break;
+    }
+
+    if (eventCount == 0) {
+      continue;
+    }
 
     // Commit any changes to our lists during last loop
     eventLoop->getHighPriorityQueue().commit();
@@ -59,17 +68,6 @@ static void event_worker(void *event_loop)
       source->setReady(source->prepare());
       source->setPolled(false);
     });
-
-    eventCount =
-        kevent(eventLoop->getKqueue(), nullptr, 0, events, eventLoop->m_max_events, &timeout);
-
-    if (eventCount == -1) {
-      break;
-    }
-
-    if (eventCount == 0) {
-      continue;
-    }
 
     for (int i = 0; i < eventCount; i++) {
       bool foundValid = false;
@@ -161,18 +159,18 @@ auto KQEventLoop::addSource(const shared_ptr<IEventSource> source, IEventSource:
     source->setPriority(priority);
   }
   if (source->getPriority() == IEventSource::Priority::High) {
-    getHighPriorityQueue().append(source, true);
+    getHighPriorityQueue().append(source);
     if (d->enable) {
       if (kevent(m_kqFd, &d->ev, 1, nullptr, 0, nullptr) == -1) {
-        getHighPriorityQueue().remove(source, true);
+        getHighPriorityQueue().remove(source);
         return -1;
       }
     }
   } else {
-    getNormalPriorityQueue().append(source, true);
+    getNormalPriorityQueue().append(source);
     if (d->enable) {
       if (kevent(m_kqFd, &d->ev, 1, nullptr, 0, nullptr) == -1) {
-        getNormalPriorityQueue().remove(source, true);
+        getNormalPriorityQueue().remove(source);
         return -1;
       }
     }

@@ -42,7 +42,18 @@ static void event_worker(void *event_loop)
   eventLoop->setRunning(true);
 
   do {
-    int eventCount;
+    int eventCount = epoll_wait(eventLoop->getEpollFD(),
+                                events,
+                                static_cast<int>(eventLoop->m_max_events),
+                                static_cast<int>(eventLoop->m_pollInterval));
+
+    if (eventCount == -1) {
+      break;
+    }
+
+    if (eventCount == 0) {
+      continue;
+    }
 
     // Commit any changes to our lists during last loop
     eventLoop->getHighPriorityQueue().commit();
@@ -57,19 +68,6 @@ static void event_worker(void *event_loop)
       source->setReady(source->prepare());
       source->setPolled(false);
     });
-
-    eventCount = epoll_wait(eventLoop->getEpollFD(),
-                            events,
-                            static_cast<int>(eventLoop->m_max_events),
-                            static_cast<int>(eventLoop->m_pollInterval));
-
-    if (eventCount == -1) {
-      break;
-    }
-
-    if (eventCount == 0) {
-      continue;
-    }
 
     for (int i = 0; i < eventCount; i++) {
       bool foundValid = false;
@@ -156,15 +154,15 @@ auto EPEventLoop::addSource(const shared_ptr<IEventSource> source, IEventSource:
     source->setPriority(priority);
   }
   if (source->getPriority() == IEventSource::Priority::High) {
-    getHighPriorityQueue().append(source, true);
+    getHighPriorityQueue().append(source);
     if (epoll_ctl(m_epollFd, EPOLL_CTL_ADD, fd, ev) == -1) {
-      getHighPriorityQueue().remove(source, true);
+      getHighPriorityQueue().remove(source);
       return -1;
     }
   } else {
-    getNormalPriorityQueue().append(source, true);
+    getNormalPriorityQueue().append(source);
     if (epoll_ctl(m_epollFd, EPOLL_CTL_ADD, fd, ev) == -1) {
-      getNormalPriorityQueue().remove(source, true);
+      getNormalPriorityQueue().remove(source);
       return -1;
     }
   }
