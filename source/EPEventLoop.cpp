@@ -47,7 +47,7 @@ static void event_worker(void *event_loop)
                                 static_cast<int>(eventLoop->m_max_events),
                                 static_cast<int>(eventLoop->m_pollInterval));
 
-    if (eventCount == -1) {
+    if ((eventCount == -1) && (errno != EINTR)) {
       break;
     }
 
