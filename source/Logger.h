@@ -68,6 +68,8 @@ public:
   static Message fatal() { return Message{Message::Type::Fatal}; }
 
   static void registerApplication(const std::string &appId, const std::string &description);
+  static void setLogLevel(const Message::Type level) { m_level = level; };
+  static inline auto getLogLevel(void) -> Message::Type { return m_level; };
 
 public:
   Logger(Logger const &) = delete;
@@ -75,13 +77,13 @@ public:
 
 private:
   Logger() noexcept = default;
-  ~Logger();
+  ~Logger() = default;
 
 private:
   static Logger *instance;
   static std::string m_appId;
+  static Message::Type m_level;
 };
-
 } // namespace bswi::log
 
 #define logVerbose() ::bswi::log::Logger::verbose()

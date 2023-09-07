@@ -17,7 +17,11 @@
 #include <systemd/sd-journal.h>
 #endif
 
+#include <chrono>
+#include <ctime>
+#include <iomanip>
 #include <iostream>
+#include <sstream>
 
 using std::string;
 
@@ -26,8 +30,25 @@ namespace bswi::log
 
 Logger *Logger::instance = nullptr;
 string Logger::m_appId;
+Logger::Message::Type Logger::m_level = Logger::Message::Type::Verbose;
 
-void printConsole(Logger::Message::Type type, const string &appId, const string &pld)
+static auto getDate() -> std::string
+{
+  const auto now = std::chrono::system_clock::now();
+  const auto ms =
+      std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()) % 1000;
+  const auto timer = std::chrono::system_clock::to_time_t(now);
+
+  const std::tm bt = *std::localtime(&timer);
+  std::ostringstream oss;
+
+  oss << std::put_time(&bt, "%F %T"); // %Y-%m-%d HH:MM:SS
+  oss << '.' << std::setfill('0') << std::setw(3) << ms.count();
+
+  return oss.str();
+}
+
+static void printConsole(Logger::Message::Type type, const string &appId, const string &pld)
 {
   string level;
 
@@ -55,11 +76,11 @@ void printConsole(Logger::Message::Type type, const string &appId, const string 
     break;
   }
 
-  std::cout << appId << "|" << level << "\t| " << pld << '\n';
+  std::cout << "|" << getDate() << "|" << appId << "|" << level << "\t| " << pld << '\n';
 }
 
 #ifdef WITH_SYSLOG
-void printSyslog(Logger::Message::Type type, const string &, const string &pld)
+static void printSyslog(Logger::Message::Type type, const string &, const string &pld)
 {
   int level = LOG_INFO;
 
@@ -89,7 +110,7 @@ void printSyslog(Logger::Message::Type type, const string &, const string &pld)
 }
 #endif
 #ifdef WITH_JOURNALD
-void printJournald(Logger::Message::Type type, const string &, const string &pld)
+static void printJournald(Logger::Message::Type type, const string &, const string &pld)
 {
   int level = LOG_INFO;
 
@@ -121,13 +142,15 @@ void printJournald(Logger::Message::Type type, const string &, const string &pld
 
 void Logger::Message::print()
 {
+  if (m_type >= Logger::getLogLevel()) {
 #ifdef WITH_SYSLOG
-  printSyslog(m_type, m_appId, m_stream.str());
+    printSyslog(m_type, m_appId, m_stream.str());
 #elif WITH_JOURNALD
-  printJournald(m_type, m_appId, m_stream.str());
+    printJournald(m_type, m_appId, m_stream.str());
 #else
-  printConsole(m_type, m_appId, m_stream.str());
+    printConsole(m_type, m_appId, m_stream.str());
 #endif
+  }
 }
 
 void Logger::registerApplication(const string &appId, const string & /*description*/)
@@ -135,14 +158,7 @@ void Logger::registerApplication(const string &appId, const string & /*descripti
   m_appId = appId;
 #ifdef WITH_SYSLOG
   openlog(m_appId.c_str(), LOG_PID, LOG_USER);
-#else
-  logInfo() << "Logging open for " + appId;
 #endif
-}
-
-Logger::~Logger()
-{
-  logInfo() << "Logging closed for " + m_appId;
 }
 
 } // namespace bswi::log
