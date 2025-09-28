@@ -31,6 +31,10 @@ public:
     setPrepare([]() { return true; });
     setCheck([](int) { return true; });
   }
+  IAsyncQueue(IAsyncQueue const &) = delete;
+  auto operator=(IAsyncQueue const &) -> IAsyncQueue & = delete;
+  IAsyncQueue(IAsyncQueue &&) = delete;
+  auto operator=(IAsyncQueue &&) -> IAsyncQueue & = delete;
 
   virtual auto push(const T &val) -> bool = 0;
 };

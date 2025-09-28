@@ -23,6 +23,10 @@ class KQEventLoop : public IEventLoop
 {
 public:
   explicit KQEventLoop(const std::string &name, std::size_t poll_usec, bool own_thread = true);
+  KQEventLoop(KQEventLoop const &) = delete;
+  KQEventLoop &operator=(KQEventLoop const &) = delete;
+  KQEventLoop(KQEventLoop &&) = delete;
+  KQEventLoop &operator=(KQEventLoop &&) = delete;
   virtual ~KQEventLoop();
 
   auto addSource(const std::shared_ptr<IEventSource> source, IEventSource::Priority priority)

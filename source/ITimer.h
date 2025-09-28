@@ -31,6 +31,10 @@ public:
     setPrepare([]() { return true; });
     setCheck([](int) { return true; });
   }
+  ITimer(ITimer const &) = delete;
+  auto operator=(ITimer const &) -> ITimer & = delete;
+  ITimer(ITimer &&) = delete;
+  auto operator=(ITimer &&) -> ITimer & = delete;
 
   virtual auto start(uint64_t usec, bool repeat) -> int = 0;
   virtual auto stop() -> int = 0;

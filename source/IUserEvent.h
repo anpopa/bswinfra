@@ -40,6 +40,11 @@ public:
     setCheck([](int) { return true; });
   }
 
+  IUserEvent(IUserEvent const &) = delete;
+  IUserEvent &operator=(IUserEvent const &) = delete;
+  IUserEvent(IUserEvent &&) = delete;
+  IUserEvent &operator=(IUserEvent &&) = delete;
+
   void setCallback(const std::function<bool()> &callback) { m_callback = callback; }
 
 protected:

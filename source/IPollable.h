@@ -48,6 +48,10 @@ public:
     setPrepare([]() { return true; });
     setCheck([](int) { return true; });
   }
+  IPollable(IPollable const &) = delete;
+  auto operator=(IPollable const &) -> IPollable & = delete;
+  IPollable(IPollable &&) = delete;
+  auto operator=(IPollable &&) -> IPollable & = delete;
 
   virtual void
   lateSetup(const std::function<bool()> &callback, int fd, unsigned events, Priority priority)

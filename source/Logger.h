@@ -29,7 +29,7 @@ public:
     enum class Type { Verbose, Debug, Info, Notice, Warn, Error, Fatal };
 
     explicit Message(Type type)
-    : m_type(type){};
+    : m_type(type) {};
 
     ~Message() { print(); }
 
@@ -76,7 +76,9 @@ public:
 
 public:
   Logger(Logger const &) = delete;
-  void operator=(Logger const &) = delete;
+  auto operator=(Logger const &) -> Logger & = delete;
+  Logger(Logger &&) = delete;
+  auto operator=(Logger &&) -> Logger & = delete;
 
 private:
   Logger() noexcept = default;

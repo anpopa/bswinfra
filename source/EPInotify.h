@@ -29,6 +29,10 @@ public:
       const std::function<bool(const std::string &path, unsigned eventMask)> &callback,
       unsigned flags,
       Priority priority = Priority::Normal);
+  EPInotify(EPInotify const &) = delete;
+  EPInotify &operator=(EPInotify const &) = delete;
+  EPInotify(EPInotify &&) = delete;
+  EPInotify &operator=(EPInotify &&) = delete;
   virtual ~EPInotify();
 
   auto addWatch(const std::string &path, unsigned eventMask) -> int final;

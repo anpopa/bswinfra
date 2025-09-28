@@ -67,6 +67,10 @@ public:
     IEventSource::m_descriptor = std::make_any<KEventDescriptor *>(&m_keventDescriptor);
   }
 
+  KQAsyncQueue(KQAsyncQueue const &) = delete;
+  KQAsyncQueue &operator=(KQAsyncQueue const &) = delete;
+  KQAsyncQueue(KQAsyncQueue &&) = delete;
+  KQAsyncQueue &operator=(KQAsyncQueue &&) = delete;
   virtual ~KQAsyncQueue() = default;
 
   auto push(const T &val) -> bool final

@@ -34,6 +34,10 @@ public:
   : IPollable(name, fd)
   {
   }
+  KQPollable(KQPollable const &) = delete;
+  auto operator=(KQPollable const &) -> KQPollable & = delete;
+  KQPollable(KQPollable &&) = delete;
+  auto operator=(KQPollable &&) -> KQPollable & = delete;
   KQPollable() = delete;
 
   virtual ~KQPollable() = default;

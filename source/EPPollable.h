@@ -33,6 +33,10 @@ public:
   : IPollable(name, fd)
   {
   }
+  EPPollable(EPPollable const &) = delete;
+  auto operator=(EPPollable const &) -> EPPollable & = delete;
+  EPPollable(EPPollable &&) = delete;
+  auto operator=(EPPollable &&) -> EPPollable & = delete;
   EPPollable() = delete;
 
   virtual ~EPPollable() = default;

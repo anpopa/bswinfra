@@ -32,6 +32,10 @@ public:
     Logger::getInstance()->registerApplication(name, description);
     m_mainEventLoop = std::make_unique<EventLoop>(name, 1000, false);
   }
+  IApplication(IApplication const &) = delete;
+  auto operator=(IApplication const &) -> IApplication & = delete;
+  IApplication(IApplication &&) = delete;
+  auto operator=(IApplication &&) -> IApplication & = delete;
   virtual ~IApplication() { m_mainEventLoop.reset(); }
 
   void addEventSource(const std::shared_ptr<IEventSource> &source,
@@ -62,10 +66,6 @@ public:
   }
 
   virtual void stop() = 0;
-
-public:
-  IApplication(IApplication const &) = delete;
-  void operator=(IApplication const &) = delete;
 
 protected:
   std::unique_ptr<EventLoop> m_mainEventLoop = nullptr;

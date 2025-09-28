@@ -81,6 +81,11 @@ public:
     IEventSource::m_descriptor = std::make_any<EPollDescriptor *>(&m_epollDescriptor);
   }
 
+  EPAsyncQueue(EPAsyncQueue const &) = delete;
+  auto operator=(EPAsyncQueue const &) -> EPAsyncQueue & = delete;
+  EPAsyncQueue(EPAsyncQueue &&) = delete;
+  auto operator=(EPAsyncQueue &&) -> EPAsyncQueue & = delete;
+
   virtual ~EPAsyncQueue()
   {
     if (m_epollDescriptor.fd > 0) {

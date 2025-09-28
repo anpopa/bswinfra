@@ -23,6 +23,10 @@ class EPEventLoop : public IEventLoop
 {
 public:
   explicit EPEventLoop(const std::string &name, std::size_t poll_usec, bool own_thread = true);
+  EPEventLoop(EPEventLoop const &) = delete;
+  EPEventLoop &operator=(EPEventLoop const &) = delete;
+  EPEventLoop(EPEventLoop &&) = delete;
+  EPEventLoop &operator=(EPEventLoop &&) = delete;
   virtual ~EPEventLoop();
 
   auto addSource(const std::shared_ptr<IEventSource> source, IEventSource::Priority priority)

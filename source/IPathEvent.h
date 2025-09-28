@@ -58,6 +58,10 @@ public:
     setPrepare([]() { return true; });
     setCheck([](int) { return true; });
   }
+  IPathEvent(IPathEvent const &) = delete;
+  auto operator=(IPathEvent const &) -> IPathEvent & = delete;
+  IPathEvent(IPathEvent &&) = delete;
+  auto operator=(IPathEvent &&) -> IPathEvent & = delete;
 
   virtual auto addWatch(const std::string &path, unsigned eventMask) -> int = 0;
   virtual auto remWatch(const std::string &path) -> int = 0;

@@ -23,9 +23,11 @@ public:
   explicit KQUserEvent(const std::string &name,
                        const std::function<bool()> &callback,
                        Priority priority = Priority::Normal);
-
   explicit KQUserEvent(const std::string &name, Priority priority = Priority::Normal);
-
+  KQUserEvent(KQUserEvent const &) = delete;
+  KQUserEvent &operator=(KQUserEvent const &) = delete;
+  KQUserEvent(KQUserEvent &&) = delete;
+  KQUserEvent &operator=(KQUserEvent &&) = delete;
   virtual ~KQUserEvent() = default;
 
 private:

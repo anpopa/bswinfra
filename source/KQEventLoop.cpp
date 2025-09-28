@@ -30,8 +30,7 @@ static void event_worker(void *event_loop)
 {
   auto *eventLoop = reinterpret_cast<KQEventLoop *>(event_loop);
   struct kevent events[eventLoop->m_max_events];
-  struct timespec timeout {
-  };
+  struct timespec timeout{};
 
   if (eventLoop->isStarted()) {
     return;

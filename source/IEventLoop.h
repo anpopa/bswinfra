@@ -29,7 +29,11 @@ public:
   explicit IEventLoop(std::string name, std::size_t poll_usec, bool ownThread = true)
   : m_pollInterval(poll_usec)
   , m_name(std::move(name))
-  , m_ownThread(ownThread){};
+  , m_ownThread(ownThread) {};
+  IEventLoop(IEventLoop const &) = delete;
+  auto operator=(IEventLoop const &) -> IEventLoop & = delete;
+  IEventLoop(IEventLoop &&) = delete;
+  auto operator=(IEventLoop &&) -> IEventLoop & = delete;
 
   auto isRunning() -> bool { return m_running; }
 

@@ -23,6 +23,10 @@ public:
   explicit EPTimer(const std::string &name,
                    const std::function<bool()> &callback,
                    Priority priority = Priority::Normal);
+  EPTimer(EPTimer const &) = delete;
+  auto operator=(EPTimer const &) -> EPTimer & = delete;
+  EPTimer(EPTimer &&) = delete;
+  auto operator=(EPTimer &&) -> EPTimer & = delete;
   virtual ~EPTimer();
 
   auto start(uint64_t usec, bool repeat) -> int final;

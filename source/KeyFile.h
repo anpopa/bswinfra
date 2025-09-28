@@ -28,7 +28,7 @@ struct Property {
   Property(const Property &orig) = default;
   Property(std::string withKey, std::string withValue)
   : key(std::move(withKey))
-  , value(std::move(withValue)){};
+  , value(std::move(withValue)) {};
 };
 
 struct Section {
@@ -39,7 +39,7 @@ struct Section {
   Section(const Section &orig) = default;
   Section(std::string withName, int withId)
   : name(std::move(withName))
-  , id(withId){};
+  , id(withId) {};
 
   auto getProperty(const std::string &key) -> std::optional<Property>;
   auto getValue(const std::string &key) -> std::optional<std::string>;
@@ -49,7 +49,11 @@ class KeyFile
 {
 public:
   explicit KeyFile(std::string filePath)
-  : m_inputFile(std::move(filePath)){};
+  : m_inputFile(std::move(filePath)) {};
+  KeyFile(KeyFile const &) = delete;
+  auto operator=(KeyFile const &) -> KeyFile & = delete;
+  KeyFile(KeyFile &&) = delete;
+  auto operator=(KeyFile &&) -> KeyFile & = delete;
 
   auto parseFile() -> int;
   void printStdOutput();

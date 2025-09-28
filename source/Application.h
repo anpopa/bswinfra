@@ -37,6 +37,10 @@ class Application : public IApplication
 {
 public:
   explicit Application(const std::string &name, const std::string &description);
+  Application(Application const &) = delete;
+  auto operator=(Application const &) -> Application & = delete;
+  Application(Application &&) = delete;
+  auto operator=(Application &&) -> Application & = delete;
 
   static auto getInstance() -> Application *
   {
@@ -50,10 +54,6 @@ public:
       m_mainEventLoop.reset();
     }
   }
-
-public:
-  Application(Application const &) = delete;
-  void operator=(Application const &) = delete;
 
 private:
   static Application *instance;

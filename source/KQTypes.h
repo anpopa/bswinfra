@@ -20,9 +20,9 @@ namespace bswi::event
 
 using KEventDescriptor = struct _keventDescriptor {
   struct kevent ev;
-  bool enable;
-  intptr_t fd;
-  int kq;
+  bool enable{};
+  intptr_t fd{};
+  int kq{};
 };
 
 } // namespace bswi::event
