@@ -18,17 +18,26 @@ namespace bswi::except
 
 class SingleInstance : public std::exception
 {
-  [[nodiscard]] const char *what() const noexcept override { return "Object is a singletone"; }
+  [[nodiscard]] auto what() const noexcept -> const char * override
+  {
+    return "Object is a singletone";
+  }
 };
 
 class CreateDescriptor : public std::exception
 {
-  [[nodiscard]] const char *what() const noexcept override { return "Fail to create descriptor"; }
+  [[nodiscard]] auto what() const noexcept -> const char * override
+  {
+    return "Fail to create descriptor";
+  }
 };
 
 class ComputationError : public std::exception
 {
-  [[nodiscard]] const char *what() const noexcept override { return "Computation result invalid"; }
+  [[nodiscard]] auto what() const noexcept -> const char * override
+  {
+    return "Computation result invalid";
+  }
 };
 
 } // namespace bswi::except

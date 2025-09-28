@@ -39,7 +39,7 @@ private:
   struct kevent m_events[m_max_events] {
   };
   std::mutex m_watchesMutex;
-  std::map<std::string, int> m_watches;
+  std::map<std::string, int> m_watches{};
   unsigned m_flags;
   KEventDescriptor m_keventDescriptor = {};
 };

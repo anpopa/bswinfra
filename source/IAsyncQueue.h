@@ -23,7 +23,7 @@ class IAsyncQueue : public IEventSource
 {
 public:
   explicit IAsyncQueue(const std::string &name,
-                       const std::function<bool(const T &)> &,
+                       const std::function<bool(const T &)> & /*unused*/,
                        Priority priority = Priority::Normal)
   {
     m_name = name;

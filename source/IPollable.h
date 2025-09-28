@@ -21,12 +21,12 @@ namespace bswi::event
 class IPollable : public IEventSource
 {
 public:
-  typedef enum Events {
+  using Events = enum Events {
     Level = 0x00000001,
     Edge = 0x00000002,
     OneShot = 0x00000004,
     Wakeup = 0x00000008
-  } Events;
+  };
 
   explicit IPollable(const std::string &name) { m_name = name; }
   explicit IPollable(const std::string &name, int fd)

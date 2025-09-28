@@ -16,6 +16,7 @@
 #include <mutex>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace bswi::util
@@ -25,8 +26,8 @@ template <class T>
 class SafeList
 {
 public:
-  explicit SafeList(const std::string &name)
-  : m_name(name){};
+  explicit SafeList(std::string name)
+  : m_name(std::move(name)) {};
 
 public:
   void append(const T &entry, bool sync = false)

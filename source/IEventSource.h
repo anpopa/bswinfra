@@ -24,24 +24,24 @@ public:
   enum class Priority { Normal, High };
 
 public:
-  const std::string &getName() { return m_name; }
+  auto getName() -> const std::string & { return m_name; }
   void setName(const std::string &name) { m_name = name; }
 
   auto getPriority() -> Priority { return m_priority; }
 
   void setPriority(Priority priority) { m_priority = priority; }
 
-  std::any getDescriptor() { return m_descriptor; }
+  auto getDescriptor() -> std::any { return m_descriptor; }
 
   void setReady(bool state) { m_ready = state; }
 
-  [[nodiscard]] bool isReady() const { return m_ready; }
+  [[nodiscard]] auto isReady() const -> bool { return m_ready; }
 
   void setPolled(bool state) { m_polled = state; }
 
-  [[nodiscard]] bool isPolled() const { return m_polled; }
+  [[nodiscard]] auto isPolled() const -> bool { return m_polled; }
 
-  bool prepare()
+  auto prepare() -> bool
   {
     if (m_prepare != nullptr) {
       return m_prepare();
@@ -49,7 +49,7 @@ public:
     return true;
   }
 
-  bool check(unsigned events)
+  auto check(unsigned events) -> bool
   {
     if (m_check != nullptr) {
       return m_check(events);
@@ -57,7 +57,7 @@ public:
     return true;
   }
 
-  bool dispatch()
+  auto dispatch() -> bool
   {
     if (m_dispatch != nullptr) {
       return m_dispatch();
@@ -72,7 +72,7 @@ public:
     }
   }
 
-  bool trigger()
+  auto trigger() -> bool
   {
     if (m_trigger != nullptr) {
       return m_trigger();

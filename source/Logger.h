@@ -20,7 +20,10 @@ namespace bswi::log
 class Logger
 {
 public:
-  static Logger *getInstance() noexcept { return (!instance) ? instance = new Logger : instance; }
+  static auto getInstance() noexcept -> Logger *
+  {
+    return (!instance) ? instance = new Logger : instance;
+  }
 
   struct Message {
     enum class Type { Verbose, Debug, Info, Notice, Warn, Error, Fatal };
@@ -31,19 +34,19 @@ public:
     ~Message() { print(); }
 
     template <class T>
-    Message &operator<<(const T &val)
+    auto operator<<(const T &val) -> Message &
     {
       m_stream << val;
       return *this;
     }
 
-    Message &operator<<(const char *val)
+    auto operator<<(const char *val) -> Message &
     {
       m_stream << val;
       return *this;
     }
 
-    Message &operator<<(char *val) { return operator<<(const_cast<const char *>(val)); }
+    auto operator<<(char *val) -> Message & { return operator<<(const_cast<const char *>(val)); }
 
     void print();
 
@@ -53,23 +56,23 @@ public:
     friend class Logger;
   };
 
-  static Message verbose() { return Message{Message::Type::Verbose}; }
+  static auto verbose() -> Message { return Message{Message::Type::Verbose}; }
 
-  static Message debug() { return Message{Message::Type::Debug}; }
+  static auto debug() -> Message { return Message{Message::Type::Debug}; }
 
-  static Message info() { return Message{Message::Type::Info}; }
+  static auto info() -> Message { return Message{Message::Type::Info}; }
 
-  static Message notice() { return Message{Message::Type::Notice}; }
+  static auto notice() -> Message { return Message{Message::Type::Notice}; }
 
-  static Message warn() { return Message{Message::Type::Warn}; }
+  static auto warn() -> Message { return Message{Message::Type::Warn}; }
 
-  static Message error() { return Message{Message::Type::Error}; }
+  static auto error() -> Message { return Message{Message::Type::Error}; }
 
-  static Message fatal() { return Message{Message::Type::Fatal}; }
+  static auto fatal() -> Message { return Message{Message::Type::Fatal}; }
 
   static void registerApplication(const std::string &appId, const std::string &description);
   static void setLogLevel(const Message::Type level) { m_level = level; };
-  static inline auto getLogLevel(void) -> Message::Type { return m_level; };
+  static inline auto getLogLevel() -> Message::Type { return m_level; };
 
 public:
   Logger(Logger const &) = delete;

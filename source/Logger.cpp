@@ -110,7 +110,7 @@ static void printSyslog(Logger::Message::Type type, const string &, const string
 }
 #endif
 #ifdef WITH_JOURNALD
-static void printJournald(Logger::Message::Type type, const string &, const string &pld)
+static void printJournald(Logger::Message::Type type, const string & /*unused*/, const string &pld)
 {
   int level = LOG_INFO;
 

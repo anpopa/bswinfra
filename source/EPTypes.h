@@ -16,9 +16,9 @@
 namespace bswi::event
 {
 
-typedef struct _epollDescriptor {
+using EPollDescriptor = struct _epollDescriptor {
   struct epoll_event ev;
   int fd;
-} EPollDescriptor;
+};
 
 } // namespace bswi::event

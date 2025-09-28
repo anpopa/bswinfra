@@ -18,11 +18,11 @@
 namespace bswi::event
 {
 
-typedef struct _keventDescriptor {
+using KEventDescriptor = struct _keventDescriptor {
   struct kevent ev;
   bool enable;
   intptr_t fd;
   int kq;
-} KEventDescriptor;
+};
 
 } // namespace bswi::event

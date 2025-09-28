@@ -69,7 +69,7 @@ public:
 
   virtual ~KQAsyncQueue() = default;
 
-  bool push(const T &val) final
+  auto push(const T &val) -> bool final
   {
     std::scoped_lock lk(m_mutex);
     m_queue.push(val);
@@ -77,7 +77,7 @@ public:
   }
 
 private:
-  std::queue<T> m_queue;
+  std::queue<T> m_queue{};
   std::mutex m_mutex;
   KEventDescriptor m_keventDescriptor = {};
 };

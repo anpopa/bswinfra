@@ -31,11 +31,11 @@ public:
   , m_name(std::move(name))
   , m_ownThread(ownThread){};
 
-  bool isRunning() { return m_running; }
+  auto isRunning() -> bool { return m_running; }
 
   void setRunning(bool state) { m_running = state; }
 
-  [[nodiscard]] bool ownThread() const { return m_ownThread; }
+  [[nodiscard]] auto ownThread() const -> bool { return m_ownThread; }
 
   virtual auto addSource(const std::shared_ptr<IEventSource> source,
                          IEventSource::Priority priority) -> int = 0;

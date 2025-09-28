@@ -88,7 +88,7 @@ public:
     }
   }
 
-  bool push(const T &val) final
+  auto push(const T &val) -> bool final
   {
     std::scoped_lock lk(m_mutex);
     m_queue.push(val);

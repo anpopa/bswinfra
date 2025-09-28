@@ -41,8 +41,8 @@ struct Section {
   : name(std::move(withName))
   , id(withId){};
 
-  std::optional<Property> getProperty(const std::string &key);
-  std::optional<std::string> getValue(const std::string &key);
+  auto getProperty(const std::string &key) -> std::optional<Property>;
+  auto getValue(const std::string &key) -> std::optional<std::string>;
 };
 
 class KeyFile
@@ -63,7 +63,7 @@ public:
       -> std::optional<std::string>;
 
 protected:
-  int parseLine(const std::string &line);
+  auto parseLine(const std::string &line) -> int;
 
 private:
   std::string m_inputFile;

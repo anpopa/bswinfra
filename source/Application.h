@@ -38,7 +38,7 @@ class Application : public IApplication
 public:
   explicit Application(const std::string &name, const std::string &description);
 
-  static Application *getInstance()
+  static auto getInstance() -> Application *
   {
     return instance == nullptr ? instance = new Application(getenv("_"), "BSWI Application")
                                : instance;

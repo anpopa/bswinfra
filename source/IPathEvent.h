@@ -21,7 +21,7 @@ namespace bswi::event
 class IPathEvent : public IEventSource
 {
 public:
-  typedef struct Events {
+  using Events = struct Events {
     static const unsigned Access = 0x00000001;
     static const unsigned Attrib = 0x00000002;
     static const unsigned Close = 0x00000004;
@@ -41,12 +41,12 @@ public:
     static const unsigned OneShot = 0x00010000;
     static const unsigned OnlyDir = 0x00020000;
     static const unsigned Open = 0x00040000;
-  } Events;
+  };
 
-  typedef struct Flags {
+  using Flags = struct Flags {
     static const unsigned NonBlock = 0x00000001;
     static const unsigned CloseExec = 0x00000002;
-  } Flags;
+  };
 
   explicit IPathEvent(const std::string &name,
                       const std::function<bool(const std::string &path, unsigned)> & /* callback */,

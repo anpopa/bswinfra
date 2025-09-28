@@ -35,10 +35,10 @@ public:
 
 public:
   void setStarted(bool state) { m_started = state; }
-  bool isStarted() { return m_started; }
+  auto isStarted() -> bool { return m_started; }
   auto getKqueue() -> int const { return m_kqFd; }
-  std::condition_variable &runThreadCond() { return m_runThreadCond; }
-  std::mutex &runThreadMutex() { return m_runThreadMutex; }
+  auto runThreadCond() -> std::condition_variable & { return m_runThreadCond; }
+  auto runThreadMutex() -> std::mutex & { return m_runThreadMutex; }
 
 private:
   std::condition_variable m_runThreadCond;

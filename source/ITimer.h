@@ -35,7 +35,7 @@ public:
   virtual auto start(uint64_t usec, bool repeat) -> int = 0;
   virtual auto stop() -> int = 0;
 
-  [[maybe_unused]] bool isArmed() { return m_armed; }
+  [[maybe_unused]] auto isArmed() -> bool { return m_armed; }
 
 protected:
   std::atomic<bool> m_armed = false;

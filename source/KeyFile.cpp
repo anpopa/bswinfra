@@ -202,7 +202,7 @@ void KeyFile::printStdOutput()
   for (auto &section : getSections()) {
     for (auto &property : section.properties) {
       std::cout << section.name << "[" << section.id << "]"
-                << "." << property.key << " = " << property.value << std::endl;
+                << "." << property.key << " = " << property.value << '\n';
     }
   }
 }

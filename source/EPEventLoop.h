@@ -25,10 +25,11 @@ public:
   explicit EPEventLoop(const std::string &name, std::size_t poll_usec, bool own_thread = true);
   virtual ~EPEventLoop();
 
-  int addSource(const std::shared_ptr<IEventSource> source, IEventSource::Priority priority) final;
+  auto addSource(const std::shared_ptr<IEventSource> source, IEventSource::Priority priority)
+      -> int final;
 
-  int removeSource(const std::shared_ptr<IEventSource> source) final;
-  int removeSource(const std::string &sourceName) final;
+  auto removeSource(const std::shared_ptr<IEventSource> source) -> int final;
+  auto removeSource(const std::string &sourceName) -> int final;
   void triggerSource(const std::string &sourceName) final;
   void start() final;
   void stop() final;
@@ -36,9 +37,9 @@ public:
 public:
   void setStarted(bool state) { m_started = state; }
 
-  bool isStarted() { return m_started; }
+  auto isStarted() -> bool { return m_started; }
 
-  [[nodiscard]] int getEpollFD() const { return m_epollFd; }
+  [[nodiscard]] auto getEpollFD() const -> int { return m_epollFd; }
   auto runThreadCond() -> std::condition_variable & { return m_runThreadCond; }
   auto runThreadMutex() -> std::mutex & { return m_runThreadMutex; }
 
