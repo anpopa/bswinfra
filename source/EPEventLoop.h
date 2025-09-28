@@ -1,8 +1,8 @@
 /*-
  * SPDX-License-Identifier: MIT
  *-
- * @date      2021-2022
- * @author    Alin Popa <alin.popa@fxdata.ro>
+ * @date      2021-2025
+ * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     BSWInfra EPEventLoop Class
  * @details   EPoll based EventLoop implementation class
@@ -24,9 +24,9 @@ class EPEventLoop : public IEventLoop
 public:
   explicit EPEventLoop(const std::string &name, std::size_t poll_usec, bool own_thread = true);
   EPEventLoop(EPEventLoop const &) = delete;
-  EPEventLoop &operator=(EPEventLoop const &) = delete;
+  auto operator=(EPEventLoop const &) -> EPEventLoop & = delete;
   EPEventLoop(EPEventLoop &&) = delete;
-  EPEventLoop &operator=(EPEventLoop &&) = delete;
+  auto operator=(EPEventLoop &&) -> EPEventLoop & = delete;
   virtual ~EPEventLoop();
 
   auto addSource(const std::shared_ptr<IEventSource> source, IEventSource::Priority priority)

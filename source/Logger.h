@@ -1,8 +1,8 @@
 /*-
  * SPDX-License-Identifier: MIT
  *-
- * @date      2021-2022
- * @author    Alin Popa <alin.popa@fxdata.ro>
+ * @date      2021-2025
+ * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     BSWInfra Logger Class
  * @details   Logger class with build time backend selection
@@ -31,6 +31,10 @@ public:
     explicit Message(Type type)
     : m_type(type) {};
 
+    Message(Message const &) = delete;
+    auto operator=(Message const &) -> Message & = delete;
+    Message(Message &&) = delete;
+    auto operator=(Message &&) -> Message & = delete;
     ~Message() { print(); }
 
     template <class T>

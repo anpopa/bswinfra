@@ -1,8 +1,8 @@
 /*-
  * SPDX-License-Identifier: MIT
  *-
- * @date      2021-2022
- * @author    Alin Popa <alin.popa@fxdata.ro>
+ * @date      2021-2025
+ * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     BSWInfra KQUserEvent Class
  * @details   KQueue based UserEvent implementation
@@ -25,9 +25,9 @@ public:
                        Priority priority = Priority::Normal);
   explicit KQUserEvent(const std::string &name, Priority priority = Priority::Normal);
   KQUserEvent(KQUserEvent const &) = delete;
-  KQUserEvent &operator=(KQUserEvent const &) = delete;
+  auto operator=(KQUserEvent const &) -> KQUserEvent & = delete;
   KQUserEvent(KQUserEvent &&) = delete;
-  KQUserEvent &operator=(KQUserEvent &&) = delete;
+  auto operator=(KQUserEvent &&) -> KQUserEvent & = delete;
   virtual ~KQUserEvent() = default;
 
 private:

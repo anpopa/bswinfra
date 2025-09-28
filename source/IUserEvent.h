@@ -1,8 +1,8 @@
 /*-
  * SPDX-License-Identifier: MIT
  *-
- * @date      2021-2022
- * @author    Alin Popa <alin.popa@fxdata.ro>
+ * @date      2021-2025
+ * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     BSWInfra IUserEvent Class
  * @details   UserEvent interface class
@@ -41,9 +41,10 @@ public:
   }
 
   IUserEvent(IUserEvent const &) = delete;
-  IUserEvent &operator=(IUserEvent const &) = delete;
+  auto operator=(IUserEvent const &) -> IUserEvent & = delete;
   IUserEvent(IUserEvent &&) = delete;
-  IUserEvent &operator=(IUserEvent &&) = delete;
+  auto operator=(IUserEvent &&) -> IUserEvent & = delete;
+  ~IUserEvent() = default;
 
   void setCallback(const std::function<bool()> &callback) { m_callback = callback; }
 

@@ -1,8 +1,8 @@
 /*-
  * SPDX-License-Identifier: MIT
  *-
- * @date      2021-2022
- * @author    Alin Popa <alin.popa@fxdata.ro>
+ * @date      2021-2025
+ * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     BSWInfra EPInotify Class
  * @details   INotify based PathEvent implementation
@@ -30,9 +30,9 @@ public:
       unsigned flags,
       Priority priority = Priority::Normal);
   EPInotify(EPInotify const &) = delete;
-  EPInotify &operator=(EPInotify const &) = delete;
+  auto operator=(EPInotify const &) -> EPInotify & = delete;
   EPInotify(EPInotify &&) = delete;
-  EPInotify &operator=(EPInotify &&) = delete;
+  auto operator=(EPInotify &&) -> EPInotify & = delete;
   virtual ~EPInotify();
 
   auto addWatch(const std::string &path, unsigned eventMask) -> int final;

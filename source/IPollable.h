@@ -1,8 +1,8 @@
 /*-
  * SPDX-License-Identifier: MIT
  *-
- * @date      2021-2022
- * @author    Alin Popa <alin.popa@fxdata.ro>
+ * @date      2021-2025
+ * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     BSWInfra IPollable Class
  * @details   Pollable interface class
@@ -52,6 +52,7 @@ public:
   auto operator=(IPollable const &) -> IPollable & = delete;
   IPollable(IPollable &&) = delete;
   auto operator=(IPollable &&) -> IPollable & = delete;
+  ~IPollable() = default;
 
   virtual void
   lateSetup(const std::function<bool()> &callback, int fd, unsigned events, Priority priority)

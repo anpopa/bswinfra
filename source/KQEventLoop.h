@@ -1,8 +1,8 @@
 /*-
  * SPDX-License-Identifier: MIT
  *-
- * @date      2021-2022
- * @author    Alin Popa <alin.popa@fxdata.ro>
+ * @date      2021-2025
+ * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     BSWInfra KQEventLoop Class
  * @details   KQueue based EventLoop implementation class
@@ -24,9 +24,9 @@ class KQEventLoop : public IEventLoop
 public:
   explicit KQEventLoop(const std::string &name, std::size_t poll_usec, bool own_thread = true);
   KQEventLoop(KQEventLoop const &) = delete;
-  KQEventLoop &operator=(KQEventLoop const &) = delete;
+  auto operator=(KQEventLoop const &) -> KQEventLoop & = delete;
   KQEventLoop(KQEventLoop &&) = delete;
-  KQEventLoop &operator=(KQEventLoop &&) = delete;
+  auto operator=(KQEventLoop &&) -> KQEventLoop & = delete;
   virtual ~KQEventLoop();
 
   auto addSource(const std::shared_ptr<IEventSource> source, IEventSource::Priority priority)

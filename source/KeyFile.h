@@ -1,8 +1,8 @@
 /*-
  * SPDX-License-Identifier: MIT
  *-
- * @date      2021-2022
- * @author    Alin Popa <alin.popa@fxdata.ro>
+ * @date      2021-2025
+ * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     BSWInfra KeyFile Class
  * @details   INI style key/value parser class
@@ -29,6 +29,7 @@ struct Property {
   Property(std::string withKey, std::string withValue)
   : key(std::move(withKey))
   , value(std::move(withValue)) {};
+  ~Property() = default;
 };
 
 struct Section {
@@ -40,6 +41,7 @@ struct Section {
   Section(std::string withName, int withId)
   : name(std::move(withName))
   , id(withId) {};
+  ~Section() = default;
 
   auto getProperty(const std::string &key) -> std::optional<Property>;
   auto getValue(const std::string &key) -> std::optional<std::string>;
@@ -54,6 +56,7 @@ public:
   auto operator=(KeyFile const &) -> KeyFile & = delete;
   KeyFile(KeyFile &&) = delete;
   auto operator=(KeyFile &&) -> KeyFile & = delete;
+  ~KeyFile() = default;
 
   auto parseFile() -> int;
   void printStdOutput();

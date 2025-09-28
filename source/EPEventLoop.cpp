@@ -1,8 +1,8 @@
 /*-
  * SPDX-License-Identifier: MIT
  *-
- * @date      2021-2022
- * @author    Alin Popa <alin.popa@fxdata.ro>
+ * @date      2021-2025
+ * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     BSWInfra EPEventLoop Class
  * @details   EPoll based EventLoop implementation class
@@ -134,7 +134,7 @@ static void event_worker(void *event_loop)
 EPEventLoop::EPEventLoop(const string &name, size_t poll_usec, bool own_thread)
 : IEventLoop(name, poll_usec, own_thread)
 {
-  if ((m_epollFd = epoll_create1(0 | EPOLL_CLOEXEC)) < 0) {
+  if ((m_epollFd = epoll_create1(EPOLL_CLOEXEC)) < 0) {
     throw bswi::except::CreateDescriptor();
   }
 }

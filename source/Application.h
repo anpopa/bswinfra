@@ -1,8 +1,8 @@
 /*-
  * SPDX-License-Identifier: MIT
  *-
- * @date      2021-2022
- * @author    Alin Popa <alin.popa@fxdata.ro>
+ * @date      2021-2025
+ * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     BSWInfra Application Class
  * @details   Basic event based application class
@@ -41,10 +41,12 @@ public:
   auto operator=(Application const &) -> Application & = delete;
   Application(Application &&) = delete;
   auto operator=(Application &&) -> Application & = delete;
+  ~Application() override = default;
 
   static auto getInstance() -> Application *
   {
-    return instance == nullptr ? instance = new Application(getenv("_"), "BSWI Application")
+    const auto appName = getenv("_");
+    return instance == nullptr ? instance = new Application(appName != nullptr ? appName : "BSWIapp", "BSWI Application")
                                : instance;
   }
 

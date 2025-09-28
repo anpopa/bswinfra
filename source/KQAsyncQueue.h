@@ -1,8 +1,8 @@
 /*-
  * SPDX-License-Identifier: MIT
  *-
- * @date      2021-2022
- * @author    Alin Popa <alin.popa@fxdata.ro>
+ * @date      2021-2025
+ * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     BSWInfra KQAsyncQueue Class
  * @details   KQueue based AsyncQueue implementation class
@@ -68,9 +68,9 @@ public:
   }
 
   KQAsyncQueue(KQAsyncQueue const &) = delete;
-  KQAsyncQueue &operator=(KQAsyncQueue const &) = delete;
+  auto operator=(KQAsyncQueue const &) -> KQAsyncQueue & = delete;
   KQAsyncQueue(KQAsyncQueue &&) = delete;
-  KQAsyncQueue &operator=(KQAsyncQueue &&) = delete;
+  auto operator=(KQAsyncQueue &&) -> KQAsyncQueue & = delete;
   virtual ~KQAsyncQueue() = default;
 
   auto push(const T &val) -> bool final

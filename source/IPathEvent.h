@@ -1,8 +1,8 @@
 /*-
  * SPDX-License-Identifier: MIT
  *-
- * @date      2021-2022
- * @author    Alin Popa <alin.popa@fxdata.ro>
+ * @date      2021-2025
+ * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     BSWInfra IPathEvent Class
  * @details   PathEvent interface class
@@ -62,6 +62,7 @@ public:
   auto operator=(IPathEvent const &) -> IPathEvent & = delete;
   IPathEvent(IPathEvent &&) = delete;
   auto operator=(IPathEvent &&) -> IPathEvent & = delete;
+  ~IPathEvent() = default;
 
   virtual auto addWatch(const std::string &path, unsigned eventMask) -> int = 0;
   virtual auto remWatch(const std::string &path) -> int = 0;

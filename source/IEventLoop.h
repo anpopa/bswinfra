@@ -1,8 +1,8 @@
 /*-
  * SPDX-License-Identifier: MIT
  *-
- * @date      2021-2022
- * @author    Alin Popa <alin.popa@fxdata.ro>
+ * @date      2021-2025
+ * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     BSWInfra IEventLoop Class
  * @details   EventLoop interface class
@@ -34,6 +34,7 @@ public:
   auto operator=(IEventLoop const &) -> IEventLoop & = delete;
   IEventLoop(IEventLoop &&) = delete;
   auto operator=(IEventLoop &&) -> IEventLoop & = delete;
+  ~IEventLoop() = default;
 
   auto isRunning() -> bool { return m_running; }
 
