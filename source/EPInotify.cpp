@@ -19,12 +19,6 @@
 #include <climits>
 #include <cstdlib>
 
-#include "Logger.h"
-
-using std::function;
-using std::pair;
-using std::string;
-
 namespace bswi::event
 {
 
@@ -190,8 +184,8 @@ auto IE2PE(unsigned events) -> unsigned
   return pathFlags;
 }
 
-EPInotify::EPInotify(const string &name,
-                     const function<bool(const string &path, unsigned)> &callback,
+EPInotify::EPInotify(const std::string &name,
+                     const std::function<bool(const std::string &path, unsigned)> &callback,
                      unsigned flags,
                      Priority priority)
 : IPathEvent(name, callback, flags, priority)
@@ -246,7 +240,7 @@ EPInotify::~EPInotify()
   }
 }
 
-auto EPInotify::addWatch(const string &path, unsigned eventMask) -> int
+auto EPInotify::addWatch(const std::string &path, unsigned eventMask) -> int
 {
   std::scoped_lock lk(m_watchesMutex);
 
@@ -258,12 +252,12 @@ auto EPInotify::addWatch(const string &path, unsigned eventMask) -> int
   if (inotify_add_watch(m_epollDescriptor.fd, path.c_str(), PE2IE(eventMask)) < 0) {
     return -1;
   }
-  m_watches.insert(pair<string, int>(path, search->second));
+  m_watches.insert(std::pair<std::string, int>(path, search->second));
 
   return search->second;
 }
 
-auto EPInotify::remWatch(const string &path) -> int
+auto EPInotify::remWatch(const std::string &path) -> int
 {
   int status = -1;
 

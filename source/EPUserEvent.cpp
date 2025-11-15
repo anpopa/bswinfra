@@ -13,24 +13,22 @@
 #include "Exceptions.h"
 
 #include <cstdint>
+#include <cstdlib>
 #include <sys/eventfd.h>
 #include <unistd.h>
-
-#include <cstdlib>
-
-using std::function;
-using std::string;
 
 namespace bswi::event
 {
 
-EPUserEvent::EPUserEvent(const string &name, const function<bool()> &callback, Priority priority)
+EPUserEvent::EPUserEvent(const std::string &name,
+                         const std::function<bool()> &callback,
+                         Priority priority)
 : IUserEvent(name, callback, priority)
 {
   lateSetup();
 }
 
-EPUserEvent::EPUserEvent(const string &name, Priority priority)
+EPUserEvent::EPUserEvent(const std::string &name, Priority priority)
 : IUserEvent(name, priority)
 {
   lateSetup();

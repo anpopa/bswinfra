@@ -11,8 +11,6 @@
 
 #pragma once
 
-#include <atomic>
-
 #include "IEventSource.h"
 
 namespace bswi::event

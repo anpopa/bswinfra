@@ -17,13 +17,6 @@
 #include <thread>
 #include <unistd.h>
 
-using std::any_cast;
-using std::mutex;
-using std::shared_ptr;
-using std::string;
-using std::thread;
-using std::unique_lock;
-
 namespace bswi::event
 {
 
@@ -70,15 +63,15 @@ static void event_worker(void *event_loop)
     for (int i = 0; i < eventCount; i++) {
       bool foundValid = false;
 
-      eventLoop->getHighPriorityQueue().foreach (
-          [i, &events, &foundValid](const std::shared_ptr<IEventSource> &source) {
-            if (any_cast<EPollDescriptor *>(source->getDescriptor())->fd == events[i].data.fd) {
-              if (source->check(events[i].events)) {
-                source->setPolled(true);
-                foundValid = true;
-              }
-            }
-          });
+      eventLoop->getHighPriorityQueue().foreach ([i, &events, &foundValid](
+                                                     const std::shared_ptr<IEventSource> &source) {
+        if (std::any_cast<EPollDescriptor *>(source->getDescriptor())->fd == events[i].data.fd) {
+          if (source->check(events[i].events)) {
+            source->setPolled(true);
+            foundValid = true;
+          }
+        }
+      });
 
       if (foundValid) {
         continue;
@@ -86,7 +79,8 @@ static void event_worker(void *event_loop)
 
       eventLoop->getNormalPriorityQueue().foreach (
           [i, &events, &foundValid](const std::shared_ptr<IEventSource> &source) {
-            if (any_cast<EPollDescriptor *>(source->getDescriptor())->fd == events[i].data.fd) {
+            if (std::any_cast<EPollDescriptor *>(source->getDescriptor())->fd ==
+                events[i].data.fd) {
               if (source->check(events[i].events)) {
                 source->setPolled(true);
                 foundValid = true;
@@ -124,12 +118,12 @@ static void event_worker(void *event_loop)
   eventLoop->setRunning(false);
 
   if (eventLoop->ownThread()) {
-    unique_lock<mutex> lk(eventLoop->runThreadMutex());
+    std::unique_lock<std::mutex> lk(eventLoop->runThreadMutex());
     eventLoop->runThreadCond().notify_one();
   }
 }
 
-EPEventLoop::EPEventLoop(const string &name, size_t poll_usec, bool own_thread)
+EPEventLoop::EPEventLoop(const std::string &name, size_t poll_usec, bool own_thread)
 : IEventLoop(name, poll_usec, own_thread)
 {
   if ((m_epollFd = epoll_create1(EPOLL_CLOEXEC)) < 0) {
@@ -142,11 +136,11 @@ EPEventLoop::~EPEventLoop()
   stop();
 }
 
-auto EPEventLoop::addSource(const shared_ptr<IEventSource> &source, IEventSource::Priority priority)
-    -> int
+auto EPEventLoop::addSource(const std::shared_ptr<IEventSource> &source,
+                            IEventSource::Priority priority) -> int
 {
-  int fd = any_cast<EPollDescriptor *>(source->getDescriptor())->fd;
-  struct epoll_event *ev = &any_cast<EPollDescriptor *>(source->getDescriptor())->ev;
+  int fd = std::any_cast<EPollDescriptor *>(source->getDescriptor())->fd;
+  struct epoll_event *ev = &std::any_cast<EPollDescriptor *>(source->getDescriptor())->ev;
 
   if (priority != IEventSource::Priority::Normal) {
     source->setPriority(priority);
@@ -168,10 +162,10 @@ auto EPEventLoop::addSource(const shared_ptr<IEventSource> &source, IEventSource
   return 0;
 }
 
-auto EPEventLoop::removeSource(const shared_ptr<IEventSource> &source) -> int
+auto EPEventLoop::removeSource(const std::shared_ptr<IEventSource> &source) -> int
 {
-  int fd = any_cast<EPollDescriptor *>(source->getDescriptor())->fd;
-  struct epoll_event *ev = &any_cast<EPollDescriptor *>(source->getDescriptor())->ev;
+  int fd = std::any_cast<EPollDescriptor *>(source->getDescriptor())->fd;
+  struct epoll_event *ev = &std::any_cast<EPollDescriptor *>(source->getDescriptor())->ev;
 
   auto status = epoll_ctl(m_epollFd, EPOLL_CTL_DEL, fd, ev);
   source->finalize(); // let source finalize before we remove reference
@@ -185,7 +179,7 @@ auto EPEventLoop::removeSource(const shared_ptr<IEventSource> &source) -> int
   return status;
 }
 
-auto EPEventLoop::removeSource(const string &sourceName) -> int
+auto EPEventLoop::removeSource(const std::string &sourceName) -> int
 {
   bool found = false;
   int status = -1;
@@ -213,7 +207,7 @@ auto EPEventLoop::removeSource(const string &sourceName) -> int
   return status;
 }
 
-void EPEventLoop::triggerSource(const string &sourceName)
+void EPEventLoop::triggerSource(const std::string &sourceName)
 {
   getHighPriorityQueue().foreach ([&sourceName](const std::shared_ptr<IEventSource> &source) {
     if (source->getName() == sourceName) {
@@ -235,7 +229,7 @@ void EPEventLoop::start()
   }
 
   if (m_ownThread) {
-    thread worker(event_worker, this);
+    std::thread worker(event_worker, this);
     worker.join();
   } else {
     event_worker(this);
@@ -251,7 +245,7 @@ void EPEventLoop::stop()
     }
 
     if (ownThread()) {
-      unique_lock<mutex> lk(runThreadMutex());
+      std::unique_lock<std::mutex> lk(runThreadMutex());
       runThreadCond().wait(lk);
     }
 

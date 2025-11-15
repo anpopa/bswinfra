@@ -11,9 +11,6 @@
 
 #include "EPPollable.h"
 
-using std::function;
-using std::string;
-
 namespace bswi::event
 {
 
@@ -37,8 +34,8 @@ auto pollableEventsToEpollEvents(unsigned events) -> uint32_t
   return epollEvents;
 }
 
-EPPollable::EPPollable(const string &name,
-                       const function<bool()> &callback,
+EPPollable::EPPollable(const std::string &name,
+                       const std::function<bool()> &callback,
                        int fd,
                        unsigned events,
                        Priority priority)

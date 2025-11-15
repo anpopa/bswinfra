@@ -17,13 +17,10 @@
 #include <sys/timerfd.h>
 #include <unistd.h>
 
-using std::function;
-using std::string;
-
 namespace bswi::event
 {
 
-EPTimer::EPTimer(const string &name, const function<bool()> &callback, Priority priority)
+EPTimer::EPTimer(const std::string &name, const std::function<bool()> &callback, Priority priority)
 : ITimer(name, callback, priority)
 {
   setDispatch([this, callback]() {
