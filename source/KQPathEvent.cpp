@@ -15,9 +15,6 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-using std::function;
-using std::string;
-
 namespace bswi::event
 {
 
@@ -126,10 +123,11 @@ auto PF2KF(unsigned flags) -> unsigned
   return pathFlags;
 }
 
-KQPathEvent::KQPathEvent(const string &name,
-                         const function<bool(const string &path, unsigned /*eventmask*/)> &callback,
-                         unsigned flags,
-                         Priority priority)
+KQPathEvent::KQPathEvent(
+    const std::string &name,
+    const std::function<bool(const std::string &path, unsigned /*eventmask*/)> &callback,
+    unsigned flags,
+    Priority priority)
 : IPathEvent(name, callback, flags, priority)
 {
   setDispatch([this, callback]() {
@@ -183,7 +181,7 @@ KQPathEvent::~KQPathEvent()
   }
 }
 
-auto KQPathEvent::addWatch(const string &path, unsigned eventMask) -> int
+auto KQPathEvent::addWatch(const std::string &path, unsigned eventMask) -> int
 {
   struct kevent event = {0};
 
@@ -220,7 +218,7 @@ auto KQPathEvent::addWatch(const string &path, unsigned eventMask) -> int
   return fd;
 }
 
-auto KQPathEvent::remWatch(const string &path) -> int
+auto KQPathEvent::remWatch(const std::string &path) -> int
 {
   struct kevent event = {0};
   int status = -1;

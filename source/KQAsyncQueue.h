@@ -81,9 +81,9 @@ public:
   }
 
 private:
+  KEventDescriptor m_keventDescriptor = {};
   std::queue<T> m_queue{};
   std::mutex m_mutex;
-  KEventDescriptor m_keventDescriptor = {};
 };
 
 } // namespace bswi::event

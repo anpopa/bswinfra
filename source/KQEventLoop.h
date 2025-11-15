@@ -29,9 +29,9 @@ public:
   auto operator=(KQEventLoop &&) -> KQEventLoop & = delete;
   virtual ~KQEventLoop();
 
-  auto addSource(const std::shared_ptr<IEventSource> source, IEventSource::Priority priority)
+  auto addSource(const std::shared_ptr<IEventSource> &source, IEventSource::Priority priority)
       -> int final;
-  auto removeSource(const std::shared_ptr<IEventSource> source) -> int final;
+  auto removeSource(const std::shared_ptr<IEventSource> &source) -> int final;
   auto removeSource(const std::string &sourceName) -> int final;
   void triggerSource(const std::string &sourceName) final;
   void start() final;

@@ -11,19 +11,18 @@
 
 #include "KQUserEvent.h"
 
-using std::function;
-using std::string;
-
 namespace bswi::event
 {
 
-KQUserEvent::KQUserEvent(const string &name, const function<bool()> &callback, Priority priority)
+KQUserEvent::KQUserEvent(const std::string &name,
+                         const std::function<bool()> &callback,
+                         Priority priority)
 : IUserEvent(name, callback, priority)
 {
   lateSetup();
 }
 
-KQUserEvent::KQUserEvent(const string &name, Priority priority)
+KQUserEvent::KQUserEvent(const std::string &name, Priority priority)
 : IUserEvent(name, priority)
 {
   lateSetup();

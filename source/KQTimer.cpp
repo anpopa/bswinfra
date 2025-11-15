@@ -14,10 +14,7 @@
 namespace bswi::event
 {
 
-using std::function;
-using std::string;
-
-KQTimer::KQTimer(const string &name, const function<bool()> &callback, Priority priority)
+KQTimer::KQTimer(const std::string &name, const std::function<bool()> &callback, Priority priority)
 : ITimer(name, callback, priority)
 {
   m_keventDescriptor.kq = -1;

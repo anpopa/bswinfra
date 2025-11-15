@@ -15,7 +15,6 @@
 #include <memory>
 #include <string>
 #include <utility>
-#include <vector>
 
 #include "IEventSource.h"
 #include "SafeList.h"
@@ -42,10 +41,10 @@ public:
 
   [[nodiscard]] auto ownThread() const -> bool { return m_ownThread; }
 
-  virtual auto addSource(const std::shared_ptr<IEventSource> source,
+  virtual auto addSource(const std::shared_ptr<IEventSource> &source,
                          IEventSource::Priority priority) -> int = 0;
 
-  virtual auto removeSource(const std::shared_ptr<IEventSource> source) -> int = 0;
+  virtual auto removeSource(const std::shared_ptr<IEventSource> &source) -> int = 0;
   virtual auto removeSource(const std::string &sourceName) -> int = 0;
   virtual void triggerSource(const std::string &sourceName) = 0;
   virtual void start() = 0;

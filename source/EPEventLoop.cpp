@@ -12,10 +12,8 @@
 #include "EPEventLoop.h"
 #include "EPTypes.h"
 #include "Exceptions.h"
-#include "Logger.h"
 
 #include <cerrno>
-#include <iostream>
 #include <thread>
 #include <unistd.h>
 
@@ -144,7 +142,7 @@ EPEventLoop::~EPEventLoop()
   stop();
 }
 
-auto EPEventLoop::addSource(const shared_ptr<IEventSource> source, IEventSource::Priority priority)
+auto EPEventLoop::addSource(const shared_ptr<IEventSource> &source, IEventSource::Priority priority)
     -> int
 {
   int fd = any_cast<EPollDescriptor *>(source->getDescriptor())->fd;
@@ -170,7 +168,7 @@ auto EPEventLoop::addSource(const shared_ptr<IEventSource> source, IEventSource:
   return 0;
 }
 
-auto EPEventLoop::removeSource(const shared_ptr<IEventSource> source) -> int
+auto EPEventLoop::removeSource(const shared_ptr<IEventSource> &source) -> int
 {
   int fd = any_cast<EPollDescriptor *>(source->getDescriptor())->fd;
   struct epoll_event *ev = &any_cast<EPollDescriptor *>(source->getDescriptor())->ev;

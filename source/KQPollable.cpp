@@ -12,9 +12,6 @@
 #include "KQPollable.h"
 #include <any>
 
-using std::function;
-using std::string;
-
 namespace bswi::event
 {
 
@@ -29,8 +26,8 @@ auto pollableEventsToKqEvents(unsigned events) -> int
   return keventEvents;
 }
 
-KQPollable::KQPollable(const string &name,
-                       const function<bool()> &callback,
+KQPollable::KQPollable(const std::string &name,
+                       const std::function<bool()> &callback,
                        int fd,
                        unsigned events,
                        Priority priority)
