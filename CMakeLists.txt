@@ -61,7 +61,6 @@ endif()
 # Dependencies
 find_package          (PkgConfig REQUIRED)
 find_package		  (Threads REQUIRED)
-set                   (LIBS ${LIBS} pthread)
 
 if(WITH_GCC_HARDEN_FLAGS)
     # Build flags

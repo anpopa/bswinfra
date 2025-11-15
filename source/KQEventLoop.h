@@ -45,8 +45,8 @@ public:
   auto runThreadMutex() -> std::mutex & { return m_runThreadMutex; }
 
 private:
-  std::condition_variable m_runThreadCond;
-  std::mutex m_runThreadMutex;
+  std::condition_variable m_runThreadCond{};
+  std::mutex m_runThreadMutex{};
   std::atomic<bool> m_started = false;
   int m_kqFd = -1;
 };

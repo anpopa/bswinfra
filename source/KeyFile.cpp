@@ -30,7 +30,7 @@ static int unique_id = 0;
 
 auto Section::getProperty(const string &key) -> optional<Property>
 {
-  auto has_property = [&key](const Property &prop) { return prop.key == key; };
+  auto has_property = [&key](const Property &prop) -> auto { return prop.key == key; };
   auto result = std::find_if(std::begin(properties), std::end(properties), has_property);
 
   if (result != std::end(properties)) {
@@ -42,7 +42,7 @@ auto Section::getProperty(const string &key) -> optional<Property>
 
 auto Section::getValue(const string &key) -> optional<string>
 {
-  auto has_property = [&key](const Property &prop) { return prop.key == key; };
+  auto has_property = [&key](const Property &prop) -> auto { return prop.key == key; };
   auto result = std::find_if(std::begin(properties), std::end(properties), has_property);
 
   if (result != std::end(properties)) {
@@ -214,7 +214,9 @@ auto KeyFile::getSections() -> const vector<Section> &
 
 auto KeyFile::getSections(const string &sectionName) -> vector<Section>
 {
-  auto has_section = [&sectionName](const Section &section) { return section.name == sectionName; };
+  auto has_section = [&sectionName](const Section &section) -> auto {
+    return section.name == sectionName;
+  };
   vector<Section> sections;
 
   std::copy_if(m_sections.begin(), m_sections.end(), std::back_inserter(sections), has_section);
@@ -224,7 +226,7 @@ auto KeyFile::getSections(const string &sectionName) -> vector<Section>
 
 auto KeyFile::getSection(const string &sectionName, int id) -> optional<Section>
 {
-  auto has_section = [&sectionName, &id](const Section &section) {
+  auto has_section = [&sectionName, &id](const Section &section) -> auto {
     return ((section.name == sectionName) && (id < 0 ? true : (section.id == id)));
   };
   auto result = std::find_if(std::begin(m_sections), std::end(m_sections), has_section);
@@ -251,7 +253,7 @@ auto KeyFile::getProperties(const string &sectionName, int id) -> vector<Propert
 auto KeyFile::getProperty(const string &sectionName, int id, const string &key)
     -> optional<Property>
 {
-  auto has_section = [&sectionName, &id](const Section &section) {
+  auto has_section = [&sectionName, &id](const Section &section) -> auto {
     return ((section.name == sectionName) && (id < 0 ? true : (section.id == id)));
   };
   auto result = std::find_if(std::begin(m_sections), std::end(m_sections), has_section);
@@ -266,7 +268,7 @@ auto KeyFile::getProperty(const string &sectionName, int id, const string &key)
 auto KeyFile::getPropertyValue(const string &sectionName, int id, const string &key)
     -> optional<string>
 {
-  auto has_section = [&sectionName, &id](const Section &section) {
+  auto has_section = [&sectionName, &id](const Section &section) -> auto {
     return ((section.name == sectionName) && (id < 0 ? true : (section.id == id)));
   };
   auto result = std::find_if(std::begin(m_sections), std::end(m_sections), has_section);

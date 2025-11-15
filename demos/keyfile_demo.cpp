@@ -12,18 +12,16 @@
 #include "KeyFile.h"
 
 #include <csignal>
-#include <cstdio>
 #include <cstdlib>
 #include <getopt.h>
 #include <iostream>
 #include <memory.h>
 
-using namespace std;
 using namespace bswi::kf;
 
 static void terminate(int signum)
 {
-  cout << "Received signal " << signum << endl;
+  std::cout << "Received signal " << signum << std::endl;
   exit(EXIT_SUCCESS);
 }
 
@@ -56,12 +54,12 @@ auto main(int argc, char **argv) -> int
   }
 
   if (help) {
-    cout << "keyfile_demo: A simple KeyFile demo\n\n";
-    cout << "Usage: keyfile_demo [OPTIONS] \n\n";
-    cout << "  General:\n";
-    cout << "     --config, -c      <path>    Path to the configuration file\n";
-    cout << "  Help:\n";
-    cout << "     --help, -h                  Print this help\n\n";
+    std::cout << "keyfile_demo: A simple KeyFile demo\n\n";
+    std::cout << "Usage: keyfile_demo [OPTIONS] \n\n";
+    std::cout << "  General:\n";
+    std::cout << "     --config, -c      <path>    Path to the configuration file\n";
+    std::cout << "  Help:\n";
+    std::cout << "     --help, -h                  Print this help\n\n";
 
     exit(EXIT_SUCCESS);
   }
@@ -69,7 +67,7 @@ auto main(int argc, char **argv) -> int
   signal(SIGINT, terminate);
   signal(SIGTERM, terminate);
 
-  unique_ptr<KeyFile> keyfile = make_unique<KeyFile>(KeyFile(string(confpath)));
+  auto keyfile = std::make_unique<KeyFile>(confpath);
 
   if (keyfile->parseFile() == 0) {
     keyfile->printStdOutput();

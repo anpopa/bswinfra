@@ -12,7 +12,6 @@
 #pragma once
 
 #include <fstream>
-#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -29,6 +28,9 @@ struct Property {
   Property(std::string withKey, std::string withValue)
   : key(std::move(withKey))
   , value(std::move(withValue)) {};
+  auto operator=(Property const &) -> Property & = default;
+  auto operator=(Property &&) -> Property & = default;
+  Property(Property &&) = default;
   ~Property() = default;
 };
 
@@ -41,6 +43,9 @@ struct Section {
   Section(std::string withName, int withId)
   : name(std::move(withName))
   , id(withId) {};
+  auto operator=(Section const &) -> Section & = default;
+  auto operator=(Section &&) -> Section & = default;
+  Section(Section &&) = default;
   ~Section() = default;
 
   auto getProperty(const std::string &key) -> std::optional<Property>;

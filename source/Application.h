@@ -46,8 +46,10 @@ public:
   static auto getInstance() -> Application *
   {
     const auto appName = getenv("_");
-    return instance == nullptr ? instance = new Application(appName != nullptr ? appName : "BSWIapp", "BSWI Application")
-                               : instance;
+    return instance == nullptr
+               ? instance =
+                     new Application(appName != nullptr ? appName : "BSWIapp", "BSWI Application")
+               : instance;
   }
 
   void stop() final

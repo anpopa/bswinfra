@@ -12,14 +12,12 @@
 #include "Application.h"
 
 #include <csignal>
-#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <getopt.h>
 #include <iostream>
 #include <memory.h>
 
-using namespace std;
 using namespace bswi::app;
 
 static void terminate(int signum)
@@ -57,12 +55,12 @@ auto main(int argc, char **argv) -> int
   }
 
   if (help) {
-    cout << "events_demo: A simple event loop demo\n\n";
-    cout << "Usage: events_demo [OPTIONS] \n\n";
-    cout << "  General:\n";
-    cout << "     --message, -m      <string> Message string\n";
-    cout << "  Help:\n";
-    cout << "     --help, -h                  Print this help\n\n";
+    std::cout << "events_demo: A simple event loop demo\n\n";
+    std::cout << "Usage: events_demo [OPTIONS] \n\n";
+    std::cout << "  General:\n";
+    std::cout << "     --message, -m      <string> Message string\n";
+    std::cout << "  Help:\n";
+    std::cout << "     --help, -h                  Print this help\n\n";
 
     exit(EXIT_SUCCESS);
   }
@@ -70,17 +68,17 @@ auto main(int argc, char **argv) -> int
   signal(SIGINT, terminate);
   signal(SIGTERM, terminate);
 
-  shared_ptr<AsyncQueue<string>> asyncQueue =
-      make_shared<AsyncQueue<string>>("AsyncQueue", [](const string &str) {
+  auto asyncQueue =
+      std::make_shared<AsyncQueue<std::string>>("AsyncQueue", [](const std::string &str) {
         logInfo() << "Processing async: " << str;
         return true;
       });
 
   const unsigned flags = IPathEvent::Flags::NonBlock;
 
-  shared_ptr<PathEvent> pathEvent = make_shared<PathEvent>(
+  auto pathEvent = std::make_shared<PathEvent>(
       "NewInTMP",
-      [](const string &path, int events) {
+      [](const std::string &path, int events) -> bool {
         logInfo() << "FS event for: " << path << " Events:" << events;
         return true;
       },
@@ -88,20 +86,20 @@ auto main(int argc, char **argv) -> int
 
   pathEvent->addWatch("/tmp/test.txt", IPathEvent::Events::Modify);
 
-  shared_ptr<UserEvent> event = make_shared<UserEvent>("UserEvent", [msg, asyncQueue]() {
-    filesystem::path demoFile("/tmp/demo1.txt");
+  auto event = std::make_shared<UserEvent>("UserEvent", [msg, asyncQueue]() -> bool {
+    std::filesystem::path demoFile("/tmp/demo1.txt");
 
     logInfo() << "User event triggered " << msg;
     asyncQueue->push(msg);
 
-    if (filesystem::exists(demoFile)) {
-      filesystem::remove(demoFile);
+    if (std::filesystem::exists(demoFile)) {
+      std::filesystem::remove(demoFile);
     }
 
     return true;
   });
 
-  shared_ptr<Timer> timer = make_shared<Timer>("TimerExample", [msg, event]() {
+  auto timer = std::make_shared<Timer>("TimerExample", [msg, event]() -> auto {
     logInfo() << "Timer ticked " << msg;
     return event->trigger();
   });
