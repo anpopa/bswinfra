@@ -16,7 +16,7 @@
 #include <filesystem>
 #include <getopt.h>
 #include <iostream>
-#include <memory.h>
+#include <memory>
 
 using namespace bswi::app;
 
@@ -69,7 +69,7 @@ auto main(int argc, char **argv) -> int
   signal(SIGTERM, terminate);
 
   auto asyncQueue =
-      std::make_shared<AsyncQueue<std::string>>("AsyncQueue", [](const std::string &str) {
+      std::make_shared<AsyncQueue<std::string>>("AsyncQueue", [](const std::string &str) -> bool {
         logInfo() << "Processing async: " << str;
         return true;
       });

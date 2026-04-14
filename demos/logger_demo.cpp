@@ -15,13 +15,12 @@
 #include <cstdlib>
 #include <getopt.h>
 #include <iostream>
-#include <memory.h>
 
 using namespace bswi::log;
 
 static void terminate(int signum)
 {
-  std::cout << "Received signal " << signum << std::endl;
+  std::cout << "Received signal " << signum << "\n";
   exit(EXIT_SUCCESS);
 }
 
