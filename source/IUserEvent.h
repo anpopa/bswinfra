@@ -26,16 +26,16 @@ public:
   {
     m_name = name;
     m_priority = priority;
-    setPrepare([]() { return true; });
-    setCheck([](int) { return true; });
+    setPrepare([]() -> bool { return true; });
+    setCheck([](int) -> bool { return true; });
   }
 
   explicit IUserEvent(const std::string &name, Priority priority = Priority::Normal)
   {
     m_name = name;
     m_priority = priority;
-    setPrepare([]() { return true; });
-    setCheck([](int) { return true; });
+    setPrepare([]() -> bool { return true; });
+    setCheck([](int) -> bool { return true; });
   }
 
   IUserEvent(IUserEvent const &) = delete;

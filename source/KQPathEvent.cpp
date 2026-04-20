@@ -106,7 +106,7 @@ auto PF2KF(unsigned flags) -> unsigned
     kqFlags |= O_NONBLOCK;
   }
   if ((flags & Flag::CloseExec) == Flag::CloseExec) {
-    kqFlags |= 0;
+    kqFlags |= 0U;
   }
 
   return kqFlags;
@@ -130,7 +130,7 @@ KQPathEvent::KQPathEvent(
     Priority priority)
 : IPathEvent(name, callback, flags, priority)
 {
-  setDispatch([this, callback]() {
+  setDispatch([this, callback]() -> bool {
     bool status = true;
     int eventCount;
 
@@ -147,7 +147,7 @@ KQPathEvent::KQPathEvent(
     return status;
   }); // This is our event source dispatch function
 
-  setFinalize([this]() {
+  setFinalize([this]() -> void {
     if (m_keventDescriptor.kq != -1) {
       m_keventDescriptor.ev.flags = EV_DELETE;
       kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);

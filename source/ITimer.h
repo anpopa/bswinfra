@@ -28,8 +28,8 @@ public:
     m_name = name;
     m_priority = priority;
     setDispatch(callback);
-    setPrepare([]() { return true; });
-    setCheck([](int) { return true; });
+    setPrepare([]() -> bool { return true; });
+    setCheck([](int) -> bool { return true; });
   }
   ITimer(ITimer const &) = delete;
   auto operator=(ITimer const &) -> ITimer & = delete;

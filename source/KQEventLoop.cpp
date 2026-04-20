@@ -210,7 +210,7 @@ auto KQEventLoop::removeSource(const std::string &sourceName) -> int
   }
 
   getNormalPriorityQueue().foreach (
-      [this, &status, &found, &sourceName](const std::shared_ptr<IEventSource> &source) {
+      [this, &status, &found, &sourceName](const std::shared_ptr<IEventSource> &source) -> void {
         if (source->getName() == sourceName) {
           status = removeSource(source);
           found = true;
@@ -229,7 +229,7 @@ void KQEventLoop::triggerSource(const std::string &sourceName)
         }
       });
 
-  getNormalPriorityQueue().foreach ([&sourceName](const std::shared_ptr<IEventSource> &source) {
+  getNormalPriorityQueue().foreach ([&sourceName](const std::shared_ptr<IEventSource> &source) -> void {
     if (source->getName() == sourceName) {
       source->trigger();
     }

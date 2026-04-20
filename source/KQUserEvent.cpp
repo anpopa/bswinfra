@@ -30,21 +30,21 @@ KQUserEvent::KQUserEvent(const std::string &name, Priority priority)
 
 void KQUserEvent::lateSetup()
 {
-  setDispatch([this]() {
+  setDispatch([this]() -> bool {
     if (m_callback != nullptr) {
       return m_callback();
     }
     return true;
   });
 
-  setFinalize([this]() {
+  setFinalize([this]() -> void {
     if (m_keventDescriptor.kq != -1) {
       m_keventDescriptor.ev.flags = EV_DELETE;
       kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
     }
   });
 
-  setTrigger([this]() {
+  setTrigger([this]() -> bool {
     int status = -1;
 
     if (m_keventDescriptor.kq != -1) {

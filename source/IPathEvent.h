@@ -55,8 +55,8 @@ public:
   {
     m_name = name;
     m_priority = priority;
-    setPrepare([]() { return true; });
-    setCheck([](int) { return true; });
+    setPrepare([]() -> bool { return true; });
+    setCheck([](int) -> bool { return true; });
   }
   IPathEvent(IPathEvent const &) = delete;
   auto operator=(IPathEvent const &) -> IPathEvent & = delete;

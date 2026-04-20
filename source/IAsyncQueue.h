@@ -11,8 +11,6 @@
 
 #pragma once
 
-#include <atomic>
-
 #include "IEventSource.h"
 
 namespace bswi::event
@@ -28,8 +26,8 @@ public:
   {
     m_name = name;
     m_priority = priority;
-    setPrepare([]() { return true; });
-    setCheck([](int) { return true; });
+    setPrepare([]() -> auto { return true; });
+    setCheck([](int) -> auto { return true; });
   }
   IAsyncQueue(IAsyncQueue const &) = delete;
   auto operator=(IAsyncQueue const &) -> IAsyncQueue & = delete;

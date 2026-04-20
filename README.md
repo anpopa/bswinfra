@@ -22,3 +22,15 @@ A simple logger class (singletone) with multiple logging system support (build t
     
 ### KeyFile
 An INI like file parser to read configuration (only reader, no emitter)
+
+## Code Coverage
+To build with code coverage enabled (requires gtests):
+
+```bash
+cmake -B build -DWITH_GCOV=ON -DWITH_TESTS=ON
+cmake --build build
+ctest --output-on-failure
+gcovr --html coverage.html build/
+```
+
+Open `coverage.html` in a browser to view the coverage report.

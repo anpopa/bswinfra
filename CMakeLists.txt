@@ -35,6 +35,7 @@ option(WITH_JOURNALD "Build Logger with journald (overwritten by syslog if enabl
 option(WITH_DEBUG_DEPLOY "Deploy unit test to the target system" N)
 option(WITH_TIDY "Build with clang-tidy" N)
 option(WITH_GCC_HARDEN_FLAGS "Build with GCC harden flags" N)
+option(WITH_GCOV "Build with code coverage (uses gtests)" N)
 
 if (${CMAKE_SYSTEM_NAME} STREQUAL Linux)
     option(WITH_JOURNALD "Build Logger with systemd-journal" N)
@@ -103,9 +104,14 @@ if(WITH_DEMOS)
     add_subdirectory(demos)
 endif()
 
-if(WITH_TESTS OR WITH_DEBUG_DEPLOY)
+if(WITH_TESTS OR WITH_DEBUG_DEPLOY OR WITH_GCOV)
     enable_testing()
     add_subdirectory(tests)
+endif()
+
+if(WITH_GCOV)
+    add_compile_options(-fprofile-arcs -ftest-coverage -fno-inline)
+    add_link_options(-fprofile-arcs -ftest-coverage)
 endif()
 
 # Status reporting
@@ -118,4 +124,5 @@ message (STATUS "WITH_DEMOS: "              ${WITH_DEMOS})
 message (STATUS "WITH_TIDY: "               ${WITH_TIDY})
 message (STATUS "WITH_GCC_HARDEN_FLAGS: "   ${WITH_GCC_HARDEN_FLAGS})
 message (STATUS "WITH_DEBUG_DEPLOY: "       ${WITH_DEBUG_DEPLOY})
+message (STATUS "WITH_GCOV: "               ${WITH_GCOV})
 

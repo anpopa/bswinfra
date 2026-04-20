@@ -29,7 +29,7 @@ public:
                         IEventSource::Priority priority = IEventSource::Priority::Normal)
   : IAsyncQueue<T>(name, callback, priority)
   {
-    IEventSource::setDispatch([this, callback]() {
+    IEventSource::setDispatch([this, callback]() -> auto {
       bool status = true;
 
       while (status && !m_queue.empty()) {
@@ -41,14 +41,14 @@ public:
       return status;
     }); // This is our event source dispatch function
 
-    IEventSource::setFinalize([this]() {
+    IEventSource::setFinalize([this]() -> auto {
       if (m_keventDescriptor.kq != -1) {
         m_keventDescriptor.ev.flags = EV_DELETE;
         kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
       }
     });
 
-    IEventSource::setTrigger([this]() {
+    IEventSource::setTrigger([this]() -> auto {
       int status = -1;
 
       if (m_keventDescriptor.kq != -1) {

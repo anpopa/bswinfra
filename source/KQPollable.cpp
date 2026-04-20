@@ -17,7 +17,7 @@ namespace bswi::event
 
 auto pollableEventsToKqEvents(unsigned events) -> int
 {
-  int keventEvents = 0;
+  unsigned keventEvents = 0;
 
   if ((events & IPollable::Events::Level) == IPollable::Events::Level) {
     keventEvents |= EVFILT_READ;

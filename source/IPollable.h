@@ -11,8 +11,6 @@
 
 #pragma once
 
-#include <atomic>
-
 #include "IEventSource.h"
 
 namespace bswi::event
@@ -45,8 +43,8 @@ public:
     m_events = events;
     m_priority = priority;
     setDispatch(callback);
-    setPrepare([]() { return true; });
-    setCheck([](int) { return true; });
+    setPrepare([]() -> bool { return true; });
+    setCheck([](int) -> bool { return true; });
   }
   IPollable(IPollable const &) = delete;
   auto operator=(IPollable const &) -> IPollable & = delete;
@@ -61,8 +59,8 @@ public:
     m_events = events;
     m_priority = priority;
     setDispatch(callback);
-    setPrepare([]() { return true; });
-    setCheck([](int) { return true; });
+    setPrepare([]() -> bool { return true; });
+    setCheck([](int) -> bool { return true; });
   }
 
 public:
