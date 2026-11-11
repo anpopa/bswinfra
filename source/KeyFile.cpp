@@ -34,7 +34,7 @@ auto Section::getProperty(const string &key) -> optional<Property>
   auto result = std::find_if(std::begin(properties), std::end(properties), has_property);
 
   if (result != std::end(properties)) {
-    return optional<reference_wrapper<Property>>{*result};
+    return *result;
   }
 
   return nullopt;
@@ -46,7 +46,7 @@ auto Section::getValue(const string &key) -> optional<string>
   auto result = std::find_if(std::begin(properties), std::end(properties), has_property);
 
   if (result != std::end(properties)) {
-    return optional<reference_wrapper<string>>{(*result).value};
+    return (*result).value;
   }
 
   return nullopt;
@@ -232,7 +232,7 @@ auto KeyFile::getSection(const string &sectionName, int id) -> optional<Section>
   auto result = std::find_if(std::begin(m_sections), std::end(m_sections), has_section);
 
   if (result != std::end(m_sections)) {
-    return optional<reference_wrapper<Section>>{*result};
+    return *result;
   }
 
   return nullopt;
