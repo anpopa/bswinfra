@@ -24,6 +24,8 @@ public:
   enum class Priority { Normal, High };
 
 public:
+  virtual ~IEventSource() = default;
+
   auto getName() -> const std::string & { return m_name; }
   void setName(const std::string &name) { m_name = name; }
 
@@ -31,7 +33,7 @@ public:
 
   void setPriority(Priority priority) { m_priority = priority; }
 
-  auto getDescriptor() -> std::any { return m_descriptor; }
+  auto getDescriptor() -> const std::any & { return m_descriptor; }
 
   void setReady(bool state) { m_ready = state; }
 

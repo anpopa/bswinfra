@@ -52,12 +52,7 @@ public:
                : instance;
   }
 
-  void stop() final
-  {
-    if (m_running) {
-      m_mainEventLoop.reset();
-    }
-  }
+  void stop() final { m_mainEventLoop->stop(); }
 
 private:
   static Application *instance;

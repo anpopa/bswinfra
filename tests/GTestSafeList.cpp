@@ -153,6 +153,40 @@ TEST_F(GTestSafeList, CommitRemoveThenAdd)
   EXPECT_EQ(m_safelst.getSize(), 1);
 }
 
+TEST_F(GTestSafeList, CommitRemoveThenAddSameEntry)
+{
+  m_safelst.append("item1", true);
+  m_safelst.remove("item1");
+  m_safelst.append("item1");
+  m_safelst.commit();
+  EXPECT_EQ(m_safelst.getSize(), 1);
+}
+
+TEST_F(GTestSafeList, CommitKeepsInsertionOrder)
+{
+  vector<string> results;
+  m_safelst.append("c");
+  m_safelst.append("a");
+  m_safelst.append("b");
+  m_safelst.commit();
+  m_safelst.foreach([&results](const string &item) { results.push_back(item); });
+  EXPECT_EQ(results, (vector<string>{"c", "a", "b"}));
+}
+
+TEST_F(GTestSafeList, FindAndRemoveByReference)
+{
+  m_safelst.append("item1", true);
+  m_safelst.append("item2", true);
+  m_safelst.append("item3", true);
+
+  EXPECT_EQ(m_safelst.find([](const string &item) { return item == "none"; }), nullptr);
+  const auto *entry = m_safelst.find([](const string &item) { return item == "item1"; });
+  ASSERT_NE(entry, nullptr);
+  m_safelst.remove(*entry, true);
+  EXPECT_EQ(m_safelst.getSize(), 2);
+  EXPECT_NE(m_safelst.find([](const string &item) { return item == "item2"; }), nullptr);
+}
+
 TEST_F(GTestSafeList, ForeachEmpty)
 {
   vector<string> results;

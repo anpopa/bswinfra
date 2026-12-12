@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include <optional>
 #include <sstream>
 #include <string>
 
@@ -28,8 +29,14 @@ public:
   struct Message {
     enum class Type { Verbose, Debug, Info, Notice, Warn, Error, Fatal };
 
+    // The stream is created only if the message will be printed
     explicit Message(Type type)
-    : m_type(type) {};
+    : m_type(type)
+    {
+      if (type >= Logger::getLogLevel()) {
+        m_stream.emplace();
+      }
+    };
 
     Message(Message const &) = delete;
     auto operator=(Message const &) -> Message & = delete;
@@ -40,13 +47,17 @@ public:
     template <class T>
     auto operator<<(const T &val) -> Message &
     {
-      m_stream << val;
+      if (m_stream) {
+        *m_stream << val;
+      }
       return *this;
     }
 
     auto operator<<(const char *val) -> Message &
     {
-      m_stream << val;
+      if (m_stream) {
+        *m_stream << val;
+      }
       return *this;
     }
 
@@ -56,7 +67,7 @@ public:
 
   private:
     const Type m_type{Type::Info};
-    std::stringstream m_stream;
+    std::optional<std::ostringstream> m_stream;
     friend class Logger;
   };
 

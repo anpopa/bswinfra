@@ -12,6 +12,7 @@
 #include "KeyFile.h"
 
 #include <algorithm>
+#include <fstream>
 #include <iostream>
 #include <sstream>
 
@@ -180,9 +181,8 @@ auto KeyFile::parseFile() -> int
 {
   int lineStatus = 0;
 
-  m_inputStream.open(m_inputFile);
-
-  if (!m_inputStream.is_open()) {
+  std::ifstream inputStream{m_inputFile};
+  if (!inputStream.is_open()) {
     return -1;
   }
 
@@ -190,7 +190,7 @@ auto KeyFile::parseFile() -> int
 
   string line;
 
-  while (getline(m_inputStream, line)) {
+  while (getline(inputStream, line)) {
     lineStatus += parseLine(line);
   }
 
@@ -241,7 +241,7 @@ auto KeyFile::getSection(const string &sectionName, int id) -> optional<Section>
 auto KeyFile::getProperties(const string &sectionName, int id) -> vector<Property>
 {
   vector<Property> properties;
-  for (auto section : m_sections) {
+  for (const auto &section : m_sections) {
     if ((section.name == sectionName) && (id < 0 ? true : (section.id == id))) {
       properties.insert(end(properties), begin(section.properties), end(section.properties));
     }

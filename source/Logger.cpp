@@ -142,13 +142,13 @@ static void printJournald(Logger::Message::Type type, const string & /*unused*/,
 
 void Logger::Message::print()
 {
-  if (m_type >= Logger::getLogLevel()) {
+  if (m_stream) {
 #ifdef WITH_SYSLOG
-    printSyslog(m_type, m_appId, m_stream.str());
+    printSyslog(m_type, m_appId, m_stream->str());
 #elif WITH_JOURNALD
-    printJournald(m_type, m_appId, m_stream.str());
+    printJournald(m_type, m_appId, m_stream->str());
 #else
-    printConsole(m_type, m_appId, m_stream.str());
+    printConsole(m_type, m_appId, m_stream->str());
 #endif
   }
 }

@@ -11,7 +11,6 @@
 
 #pragma once
 
-#include <fstream>
 #include <optional>
 #include <string>
 #include <utility>
@@ -79,7 +78,6 @@ protected:
 
 private:
   std::string m_inputFile;
-  std::ifstream m_inputStream;
   std::vector<Section> m_sections;
 };
 

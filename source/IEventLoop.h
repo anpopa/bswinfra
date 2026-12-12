@@ -17,7 +17,6 @@
 #include <utility>
 
 #include "IEventSource.h"
-#include "SafeList.h"
 
 namespace bswi::event
 {
@@ -33,7 +32,7 @@ public:
   auto operator=(IEventLoop const &) -> IEventLoop & = delete;
   IEventLoop(IEventLoop &&) = delete;
   auto operator=(IEventLoop &&) -> IEventLoop & = delete;
-  ~IEventLoop() = default;
+  virtual ~IEventLoop() = default;
 
   auto isRunning() -> bool { return m_running; }
 
@@ -50,14 +49,9 @@ public:
   virtual void start() = 0;
   virtual void stop() = 0;
 
-  auto getNormalPriorityQueue() -> bswi::util::SafeList<std::shared_ptr<IEventSource>> &
-  {
-    return m_normalPriority;
-  }
-  auto getHighPriorityQueue() -> bswi::util::SafeList<std::shared_ptr<IEventSource>> &
-  {
-    return m_highPriority;
-  }
+  // Drop all sources without calling finalize. The sources can own a reference to the loop, so the
+  // owner of the loop has to call this to break the reference cycle.
+  virtual void clear() = 0;
 
 public:
   const std::size_t m_max_events = 1024;
@@ -67,10 +61,6 @@ protected:
   std::atomic<bool> m_running = false;
   std::string m_name;
   bool m_ownThread;
-
-private:
-  bswi::util::SafeList<std::shared_ptr<IEventSource>> m_normalPriority{"normalPriorityQueue"};
-  bswi::util::SafeList<std::shared_ptr<IEventSource>> m_highPriority{"highPriorityQueue"};
 };
 
 } // namespace bswi::event

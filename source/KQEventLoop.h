@@ -15,6 +15,7 @@
 #include <mutex>
 
 #include "IEventLoop.h"
+#include "SafeList.h"
 
 namespace bswi::event
 {
@@ -36,8 +37,21 @@ public:
   void triggerSource(const std::string &sourceName) final;
   void start() final;
   void stop() final;
+  void clear() final
+  {
+    m_highPriority.clear();
+    m_normalPriority.clear();
+  }
 
 public:
+  auto getNormalPriorityQueue() -> bswi::util::SafeList<std::shared_ptr<IEventSource>> &
+  {
+    return m_normalPriority;
+  }
+  auto getHighPriorityQueue() -> bswi::util::SafeList<std::shared_ptr<IEventSource>> &
+  {
+    return m_highPriority;
+  }
   void setStarted(bool state) { m_started = state; }
   auto isStarted() -> bool { return m_started; }
   auto getKqueue() -> int const { return m_kqFd; }
@@ -45,6 +59,8 @@ public:
   auto runThreadMutex() -> std::mutex & { return m_runThreadMutex; }
 
 private:
+  bswi::util::SafeList<std::shared_ptr<IEventSource>> m_normalPriority{"normalPriorityQueue"};
+  bswi::util::SafeList<std::shared_ptr<IEventSource>> m_highPriority{"highPriorityQueue"};
   std::condition_variable m_runThreadCond{};
   std::mutex m_runThreadMutex{};
   std::atomic<bool> m_started = false;

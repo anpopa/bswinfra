@@ -12,6 +12,7 @@
 #include "EPUserEvent.h"
 #include "Exceptions.h"
 
+#include <cerrno>
 #include <cstdint>
 #include <cstdlib>
 #include <sys/eventfd.h>
@@ -52,6 +53,8 @@ void EPUserEvent::lateSetup()
           status = true;
         }
       } while ((i++ < exp_cnt) && status);
+    } else if (errno == EAGAIN) {
+      status = true; // already handled
     }
 
     return status;
@@ -76,7 +79,7 @@ void EPUserEvent::lateSetup()
     return true;
   });
 
-  if ((m_epollDescriptor.fd = eventfd(0, 0)) < 0) {
+  if ((m_epollDescriptor.fd = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC)) < 0) {
     throw bswi::except::CreateDescriptor();
   }
 

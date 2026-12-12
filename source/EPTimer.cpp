@@ -12,6 +12,7 @@
 #include "EPTimer.h"
 #include "Exceptions.h"
 
+#include <cerrno>
 #include <cstdlib>
 #include <ctime>
 #include <sys/timerfd.h>
@@ -31,6 +32,8 @@ EPTimer::EPTimer(const std::string &name, const std::function<bool()> &callback,
     sz = read(m_epollDescriptor.fd, &exp_cnt, sizeof(exp_cnt));
     if (sz == sizeof(exp_cnt)) {
       status = callback();
+    } else if (errno == EAGAIN) {
+      return true; // the timer was stopped or restarted since it was polled
     }
 
     if (!status) {
@@ -47,7 +50,7 @@ EPTimer::EPTimer(const std::string &name, const std::function<bool()> &callback,
     }
   });
 
-  if ((m_epollDescriptor.fd = timerfd_create(CLOCK_MONOTONIC, 0)) < 0) {
+  if ((m_epollDescriptor.fd = timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK | TFD_CLOEXEC)) < 0) {
     throw bswi::except::CreateDescriptor();
   }
 
@@ -66,24 +69,19 @@ EPTimer::~EPTimer()
 auto EPTimer::start(uint64_t usec, bool repeat) -> int
 {
   struct itimerspec period = {};
-  struct timespec now = {};
 
-  if (clock_gettime(CLOCK_MONOTONIC, &now) == -1) {
-    return -1;
-  }
-
-  period.it_value.tv_sec = now.tv_sec + (static_cast<long>(usec) / 1000000);
-  period.it_value.tv_nsec = now.tv_nsec + (static_cast<long>(usec) % 1000000 * 1000);
+  period.it_value.tv_sec = static_cast<time_t>(usec / 1000000);
+  period.it_value.tv_nsec = static_cast<long>(usec % 1000000 * 1000);
 
   if (repeat) {
-    period.it_interval.tv_sec = static_cast<long>(usec / 1000000);
-    period.it_interval.tv_nsec = static_cast<long>(usec % 1000000 * 1000);
-  } else {
-    period.it_interval.tv_sec = 0;
-    period.it_interval.tv_nsec = 0;
+    period.it_interval = period.it_value;
   }
 
-  if (timerfd_settime(m_epollDescriptor.fd, TFD_TIMER_ABSTIME, &period, nullptr) == -1) {
+  if (usec == 0) {
+    period.it_value.tv_nsec = 1; // zero disarms the timer, we want to expire as soon as possible
+  }
+
+  if (timerfd_settime(m_epollDescriptor.fd, 0, &period, nullptr) == -1) {
     return -1;
   }
 
@@ -100,12 +98,7 @@ auto EPTimer::stop() -> int
     return 0;
   }
 
-  period.it_value.tv_sec = 0;
-  period.it_value.tv_nsec = 0;
-  period.it_interval.tv_sec = 0;
-  period.it_interval.tv_nsec = 0;
-
-  if (timerfd_settime(m_epollDescriptor.fd, TFD_TIMER_ABSTIME, &period, nullptr) == -1) {
+  if (timerfd_settime(m_epollDescriptor.fd, 0, &period, nullptr) == -1) {
     return -1;
   }
 

@@ -205,10 +205,9 @@ EPInotify::EPInotify(const std::string &name,
       } else {
         for (char *ptr = buf; ptr < buf + sz; ptr += sizeof(struct inotify_event) + event->len) {
           event = reinterpret_cast<const struct inotify_event *>(ptr);
-          for (auto &watch : m_watches) {
-            if ((watch.second == event->wd) && (event->mask != IN_IGNORED)) {
-              status = callback(watch.first, IE2PE(event->mask));
-            }
+          const auto path = getWatchPath(event->wd);
+          if (path.has_value() && (event->mask != IN_IGNORED)) {
+            status = callback(*path, IE2PE(event->mask)) && status;
           }
         }
       }
@@ -224,7 +223,8 @@ EPInotify::EPInotify(const std::string &name,
     }
   });
 
-  if ((m_epollDescriptor.fd = inotify_init1(static_cast<int>(PF2IF(flags)))) < 0) {
+  // The dispatch function reads until there are no more events so the descriptor has to be nonblock
+  if ((m_epollDescriptor.fd = inotify_init1(static_cast<int>(PF2IF(flags)) | IN_NONBLOCK)) < 0) {
     throw bswi::except::CreateDescriptor();
   }
 
@@ -244,17 +244,26 @@ auto EPInotify::addWatch(const std::string &path, unsigned eventMask) -> int
 {
   std::scoped_lock lk(m_watchesMutex);
 
-  auto search = m_watches.find(path);
-  if (search != m_watches.end()) {
-    search->second = inotify_add_watch(m_epollDescriptor.fd, path.c_str(), PE2IE(eventMask));
-  }
-
-  if (inotify_add_watch(m_epollDescriptor.fd, path.c_str(), PE2IE(eventMask)) < 0) {
+  const auto wd = inotify_add_watch(m_epollDescriptor.fd, path.c_str(), PE2IE(eventMask));
+  if (wd < 0) {
     return -1;
   }
-  m_watches.insert(std::pair<std::string, int>(path, search->second));
+  m_watches.insert_or_assign(path, wd);
 
-  return search->second;
+  return wd;
+}
+
+auto EPInotify::getWatchPath(int wd) -> std::optional<std::string>
+{
+  std::scoped_lock lk(m_watchesMutex);
+
+  for (const auto &watch : m_watches) {
+    if (watch.second == wd) {
+      return watch.first;
+    }
+  }
+
+  return std::nullopt;
 }
 
 auto EPInotify::remWatch(const std::string &path) -> int
@@ -265,7 +274,7 @@ auto EPInotify::remWatch(const std::string &path) -> int
   auto search = m_watches.find(path);
   if (search != m_watches.end()) {
     status = inotify_rm_watch(m_epollDescriptor.fd, search->second);
-    m_watches.erase(search->first);
+    m_watches.erase(search);
   }
 
   return status;

@@ -15,12 +15,14 @@
 #include "Exceptions.h"
 #include "IAsyncQueue.h"
 
+#include <algorithm>
+#include <cerrno>
 #include <cstdint>
 #include <cstdlib>
 #include <mutex>
-#include <queue>
 #include <sys/eventfd.h>
 #include <unistd.h>
+#include <vector>
 
 namespace bswi::event
 {
@@ -36,19 +38,19 @@ public:
   {
     IEventSource::setDispatch([this, callback]() {
       uint64_t exp_cnt = 0;
-      bool status = false;
-      ssize_t sz;
 
-      sz = read(m_epollDescriptor.fd, &exp_cnt, sizeof(exp_cnt));
-      if (sz == sizeof(exp_cnt)) {
-        uint64_t i = 1;
-
-        do {
-          status = callback(m_queue.front());
-          std::scoped_lock lk(m_mutex);
-          m_queue.pop();
-        } while ((i++ < exp_cnt) && status);
+      if ((read(m_epollDescriptor.fd, &exp_cnt, sizeof(exp_cnt)) < 0) && (errno != EAGAIN)) {
+        return false;
       }
+
+      m_pending.clear();
+      {
+        std::scoped_lock lk(m_mutex);
+        m_pending.swap(m_queue);
+      }
+
+      const auto status = std::all_of(m_pending.begin(), m_pending.end(), callback);
+      m_pending.clear();
 
       return status;
     }); // This is our event source dispatch function
@@ -72,7 +74,7 @@ public:
       return true;
     });
 
-    if ((m_epollDescriptor.fd = eventfd(0, 0)) < 0) {
+    if ((m_epollDescriptor.fd = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC)) < 0) {
       throw bswi::except::CreateDescriptor();
     }
 
@@ -96,12 +98,24 @@ public:
   auto push(const T &val) -> bool final
   {
     std::scoped_lock lk(m_mutex);
-    m_queue.push(val);
-    return IEventSource::trigger();
+
+    if (m_epollDescriptor.fd < 0) {
+      return false; // the event source was finalized
+    }
+
+    // The dispatch function takes the complete queue, so only the first entry has to wake the loop
+    m_queue.push_back(val);
+    if ((m_queue.size() == 1) && !IEventSource::trigger()) {
+      m_queue.pop_back();
+      return false;
+    }
+
+    return true;
   }
 
 private:
-  std::queue<T> m_queue;
+  std::vector<T> m_queue;   // entries waiting for dispatch, protected by m_mutex
+  std::vector<T> m_pending; // entries in dispatch, only used on event loop
   std::mutex m_mutex;
   EPollDescriptor m_epollDescriptor = {};
 };

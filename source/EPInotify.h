@@ -13,6 +13,7 @@
 
 #include <map>
 #include <mutex>
+#include <optional>
 #include <string>
 
 #include "EPTypes.h"
@@ -37,6 +38,9 @@ public:
 
   auto addWatch(const std::string &path, unsigned eventMask) -> int final;
   auto remWatch(const std::string &path) -> int final;
+
+private:
+  auto getWatchPath(int wd) -> std::optional<std::string>;
 
 private:
   std::mutex m_watchesMutex;
