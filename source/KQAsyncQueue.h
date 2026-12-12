@@ -11,8 +11,9 @@
 
 #pragma once
 
+#include <algorithm>
 #include <mutex>
-#include <queue>
+#include <vector>
 
 #include "IAsyncQueue.h"
 #include "KQTypes.h"
@@ -29,41 +30,25 @@ public:
                         IEventSource::Priority priority = IEventSource::Priority::Normal)
   : IAsyncQueue<T>(name, callback, priority)
   {
-    IEventSource::setDispatch([this, callback]() -> auto {
-      bool status = true;
+    IEventSource::setDispatch([this, callback]() -> bool {
+      m_keventDescriptor.consumeTrigger();
 
-      while (status && !m_queue.empty()) {
-        status = callback(m_queue.front());
+      m_pending.clear();
+      {
         std::scoped_lock lk(m_mutex);
-        m_queue.pop();
+        m_pending.swap(m_queue);
       }
+
+      const auto status = std::all_of(m_pending.begin(), m_pending.end(), callback);
+      m_pending.clear();
 
       return status;
     }); // This is our event source dispatch function
 
-    IEventSource::setFinalize([this]() -> auto {
-      if (m_keventDescriptor.kq != -1) {
-        m_keventDescriptor.ev.flags = EV_DELETE;
-        kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
-      }
-    });
+    IEventSource::setTrigger([this]() -> bool { return m_keventDescriptor.trigger(); });
 
-    IEventSource::setTrigger([this]() -> auto {
-      int status = -1;
-
-      if (m_keventDescriptor.kq != -1) {
-        m_keventDescriptor.ev.flags = EV_ADD;
-        m_keventDescriptor.ev.fflags = NOTE_TRIGGER;
-        status = kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
-      }
-      return (status >= 0);
-    });
-
-    m_keventDescriptor.kq = -1;
-    m_keventDescriptor.fd = reinterpret_cast<uintptr_t>(this);
-    m_keventDescriptor.enable = true;
-
-    EV_SET(&m_keventDescriptor.ev, m_keventDescriptor.fd, EVFILT_USER, 0, NOTE_FFNOP, 0, nullptr);
+    m_keventDescriptor.setup(
+        reinterpret_cast<uintptr_t>(this), EVFILT_USER, EV_CLEAR, NOTE_FFNOP, true);
     IEventSource::m_descriptor = std::make_any<KEventDescriptor *>(&m_keventDescriptor);
   }
 
@@ -76,14 +61,26 @@ public:
   auto push(const T &val) -> bool final
   {
     std::scoped_lock lk(m_mutex);
-    m_queue.push(val);
-    return IEventSource::trigger();
+
+    if (m_keventDescriptor.isDetached()) {
+      return false; // the event source was removed
+    }
+
+    // The dispatch function takes the complete queue, so only the first entry has to wake the loop
+    m_queue.push_back(val);
+    if ((m_queue.size() == 1) && !IEventSource::trigger()) {
+      m_queue.pop_back();
+      return false;
+    }
+
+    return true;
   }
 
 private:
-  KEventDescriptor m_keventDescriptor = {};
-  std::queue<T> m_queue{};
+  std::vector<T> m_queue;   // entries waiting for dispatch, protected by m_mutex
+  std::vector<T> m_pending; // entries in dispatch, only used on event loop
   std::mutex m_mutex;
+  KEventDescriptor m_keventDescriptor;
 };
 
 } // namespace bswi::event

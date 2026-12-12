@@ -34,7 +34,7 @@ private:
   void lateSetup();
 
 private:
-  KEventDescriptor m_keventDescriptor = {};
+  KEventDescriptor m_keventDescriptor;
 };
 
 } // namespace bswi::event

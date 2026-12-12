@@ -11,11 +11,17 @@
 
 #pragma once
 
-#include <condition_variable>
+#include <atomic>
+#include <cstdint>
+#include <functional>
+#include <memory>
 #include <mutex>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 #include "IEventLoop.h"
-#include "SafeList.h"
 
 namespace bswi::event
 {
@@ -32,38 +38,35 @@ public:
 
   auto addSource(const std::shared_ptr<IEventSource> &source, IEventSource::Priority priority)
       -> int final;
+
   auto removeSource(const std::shared_ptr<IEventSource> &source) -> int final;
   auto removeSource(const std::string &sourceName) -> int final;
   void triggerSource(const std::string &sourceName) final;
   void start() final;
+  // Can be called from any thread and from signal handlers. If the loop is not running the next
+  // start returns immediately.
   void stop() final;
-  void clear() final
-  {
-    m_highPriority.clear();
-    m_normalPriority.clear();
-  }
-
-public:
-  auto getNormalPriorityQueue() -> bswi::util::SafeList<std::shared_ptr<IEventSource>> &
-  {
-    return m_normalPriority;
-  }
-  auto getHighPriorityQueue() -> bswi::util::SafeList<std::shared_ptr<IEventSource>> &
-  {
-    return m_highPriority;
-  }
-  void setStarted(bool state) { m_started = state; }
-  auto isStarted() -> bool { return m_started; }
-  auto getKqueue() -> int const { return m_kqFd; }
-  auto runThreadCond() -> std::condition_variable & { return m_runThreadCond; }
-  auto runThreadMutex() -> std::mutex & { return m_runThreadMutex; }
+  void clear() final;
 
 private:
-  bswi::util::SafeList<std::shared_ptr<IEventSource>> m_normalPriority{"normalPriorityQueue"};
-  bswi::util::SafeList<std::shared_ptr<IEventSource>> m_highPriority{"highPriorityQueue"};
-  std::condition_variable m_runThreadCond{};
-  std::mutex m_runThreadMutex{};
-  std::atomic<bool> m_started = false;
+  void run();
+  auto isRegistered(const std::shared_ptr<IEventSource> &source) -> bool;
+  auto findSources(const std::string &sourceName) -> std::vector<std::shared_ptr<IEventSource>>;
+
+private:
+  using SourceKey = std::pair<uintptr_t, int>; // ident and filter
+  struct SourceKeyHash {
+    auto operator()(const SourceKey &key) const -> std::size_t
+    {
+      return std::hash<uintptr_t>{}(key.first) ^ std::hash<int>{}(key.second);
+    }
+  };
+  using SourceMap = std::unordered_map<SourceKey, std::shared_ptr<IEventSource>, SourceKeyHash>;
+
+private:
+  SourceMap m_sources;
+  std::mutex m_sourcesMutex;
+  std::atomic<bool> m_stopRequested = false;
   int m_kqFd = -1;
 };
 

@@ -13,119 +13,26 @@
 #include "Exceptions.h"
 #include "KQTypes.h"
 
+#include <cerrno>
 #include <thread>
 #include <unistd.h>
+#include <utility>
 
 namespace bswi::event
 {
 
-static void event_worker(void *event_loop)
+// The event used by stop() to wake the loop. The other user events have an address as ident.
+static constexpr uintptr_t wakeupIdent = 0;
+
+static auto getKEventDescriptor(const std::shared_ptr<IEventSource> &source) -> KEventDescriptor *
 {
-  auto *eventLoop = reinterpret_cast<KQEventLoop *>(event_loop);
-  struct kevent events[eventLoop->m_max_events];
-  struct timespec timeout{};
+  return std::any_cast<KEventDescriptor *>(source->getDescriptor());
+}
 
-  if (eventLoop->isStarted()) {
-    return;
-  }
-
-  eventLoop->setStarted(true);
-  eventLoop->setRunning(true);
-
-  timeout.tv_sec = eventLoop->m_pollInterval / 1000;
-  timeout.tv_nsec = static_cast<long>((eventLoop->m_pollInterval % 1000) * 1000000);
-
-  do {
-    int eventCount =
-        kevent(eventLoop->getKqueue(), nullptr, 0, events, eventLoop->m_max_events, &timeout);
-
-    if (eventCount == -1) {
-      break;
-    }
-
-    if (eventCount == 0) {
-      continue;
-    }
-
-    // Commit any changes to our lists during last loop
-    eventLoop->getHighPriorityQueue().commit();
-    eventLoop->getNormalPriorityQueue().commit();
-
-    eventLoop->getHighPriorityQueue().foreach (
-        [](const std::shared_ptr<IEventSource> &source) -> void {
-          source->setReady(source->prepare());
-          source->setPolled(false);
-        });
-
-    eventLoop->getNormalPriorityQueue().foreach (
-        [](const std::shared_ptr<IEventSource> &source) -> void {
-          source->setReady(source->prepare());
-          source->setPolled(false);
-        });
-
-    for (int i = 0; i < eventCount; i++) {
-      bool foundValid = false;
-
-      eventLoop->getHighPriorityQueue().foreach (
-          [i, &events, &foundValid](const std::shared_ptr<IEventSource> &source) -> void {
-            if (std::any_cast<KEventDescriptor *>(source->getDescriptor())->ev.ident ==
-                events[i].ident) {
-              if (source->check(events[i].flags)) {
-                source->setPolled(true);
-                foundValid = true;
-              }
-            }
-          });
-
-      if (foundValid) {
-        continue;
-      }
-
-      eventLoop->getNormalPriorityQueue().foreach (
-          [i, &events, &foundValid](const std::shared_ptr<IEventSource> &source) -> void {
-            if (std::any_cast<KEventDescriptor *>(source->getDescriptor())->ev.ident ==
-                events[i].ident) {
-              if (source->check(events[i].flags)) {
-                source->setPolled(true);
-                foundValid = true;
-              }
-            }
-          });
-
-      if (foundValid) {
-        continue;
-      }
-
-      // Remove sporious event
-      events[i].flags = EV_DELETE;
-      kevent(eventLoop->getKqueue(), &events[i], 1, nullptr, 0, nullptr);
-    }
-
-    eventLoop->getHighPriorityQueue().foreach (
-        [eventLoop](const std::shared_ptr<IEventSource> &source) -> void {
-          if (source->isPolled() && source->isReady()) {
-            if (!source->dispatch()) {
-              eventLoop->removeSource(source);
-            }
-          }
-        });
-
-    eventLoop->getNormalPriorityQueue().foreach (
-        [eventLoop](const std::shared_ptr<IEventSource> &source) -> void {
-          if (source->isPolled() && source->isReady()) {
-            if (!source->dispatch()) {
-              eventLoop->removeSource(source);
-            }
-          }
-        });
-  } while (true);
-
-  eventLoop->setRunning(false);
-
-  if (eventLoop->ownThread()) {
-    std::unique_lock<std::mutex> lk(eventLoop->runThreadMutex());
-    eventLoop->runThreadCond().notify_one();
-  }
+static auto getSourceKey(const std::shared_ptr<IEventSource> &source) -> std::pair<uintptr_t, int>
+{
+  const auto *descriptor = getKEventDescriptor(source);
+  return {descriptor->ident(), descriptor->filter()};
 }
 
 KQEventLoop::KQEventLoop(const std::string &name, size_t poll_usec, bool own_thread)
@@ -134,137 +41,212 @@ KQEventLoop::KQEventLoop(const std::string &name, size_t poll_usec, bool own_thr
   if ((m_kqFd = kqueue()) < 0) {
     throw bswi::except::CreateDescriptor();
   }
+
+  struct kevent event = {};
+  EV_SET(&event, wakeupIdent, EVFILT_USER, EV_ADD | EV_CLEAR, NOTE_FFNOP, 0, nullptr);
+  if (kevent(m_kqFd, &event, 1, nullptr, 0, nullptr) == -1) {
+    close(m_kqFd);
+    throw bswi::except::CreateDescriptor();
+  }
 }
 
 KQEventLoop::~KQEventLoop()
 {
   stop();
+  clear(); // the sources can outlive us and must not use our descriptor
+  close(m_kqFd);
+}
+
+void KQEventLoop::run()
+{
+  std::vector<struct kevent> events(m_max_events);
+  std::vector<std::pair<std::shared_ptr<IEventSource>, struct kevent>> polled;
+
+  while (!m_stopRequested) {
+    // No timeout, stop() will wake us
+    const int eventCount =
+        kevent(m_kqFd, nullptr, 0, events.data(), static_cast<int>(events.size()), nullptr);
+
+    if (eventCount == -1) {
+      if (errno == EINTR) {
+        continue;
+      }
+      break;
+    }
+
+    {
+      std::scoped_lock lk(m_sourcesMutex);
+      for (size_t i = 0; i < static_cast<size_t>(eventCount); i++) {
+        auto &event = events[i];
+        const auto it = m_sources.find({event.ident, event.filter});
+        if (it != m_sources.end()) {
+          polled.emplace_back(it->second, event);
+        } else if ((event.filter != EVFILT_USER) || (event.ident != wakeupIdent)) {
+          event.flags = EV_DELETE; // Remove spurious event
+          kevent(m_kqFd, &event, 1, nullptr, 0, nullptr);
+        }
+      }
+    }
+
+    for (const auto priority : {IEventSource::Priority::High, IEventSource::Priority::Normal}) {
+      for (const auto &[source, event] : polled) {
+        // A source can be removed or a timer stopped while we dispatch the other sources polled in
+        // the same iteration
+        if ((source->getPriority() != priority) || !isRegistered(source) ||
+            !getKEventDescriptor(source)->isCurrent(event)) {
+          continue;
+        }
+        if (source->prepare() && source->check(event.flags) && !source->dispatch()) {
+          removeSource(source);
+        }
+      }
+    }
+
+    polled.clear(); // don't keep references while waiting
+  }
+
+  // Consume the stop request. If the wakeup is still pending the next run ignores it.
+  m_stopRequested = false;
+}
+
+auto KQEventLoop::isRegistered(const std::shared_ptr<IEventSource> &source) -> bool
+{
+  std::scoped_lock lk(m_sourcesMutex);
+  const auto it = m_sources.find(getSourceKey(source));
+  return (it != m_sources.end()) && (it->second == source);
 }
 
 auto KQEventLoop::addSource(const std::shared_ptr<IEventSource> &source,
                             IEventSource::Priority priority) -> int
 {
-  auto *d = std::any_cast<KEventDescriptor *>(source->getDescriptor());
-
-  d->kq = m_kqFd;
-  if (d->enable) {
-    d->ev.flags = EV_ADD | EV_CLEAR | EV_ENABLE | EV_EOF;
-  }
+  const auto key = getSourceKey(source);
+  std::shared_ptr<IEventSource> replaced = nullptr;
+  int status = 0;
 
   if (priority != IEventSource::Priority::Normal) {
     source->setPriority(priority);
   }
-  if (source->getPriority() == IEventSource::Priority::High) {
-    getHighPriorityQueue().append(source);
-    if (d->enable) {
-      if (kevent(m_kqFd, &d->ev, 1, nullptr, 0, nullptr) == -1) {
-        getHighPriorityQueue().remove(source);
-        return -1;
-      }
+
+  {
+    std::scoped_lock lk(m_sourcesMutex);
+    auto &registered = m_sources[key];
+
+    if (registered == source) {
+      return 0;
     }
-  } else {
-    getNormalPriorityQueue().append(source);
-    if (d->enable) {
-      if (kevent(m_kqFd, &d->ev, 1, nullptr, 0, nullptr) == -1) {
-        getNormalPriorityQueue().remove(source);
-        return -1;
-      }
+
+    // If we have a different source for the same descriptor then it closed its descriptor without
+    // being removed and the kernel reused the number
+    replaced = std::exchange(registered, source);
+    if (replaced != nullptr) {
+      getKEventDescriptor(replaced)->detach();
+    }
+    status = getKEventDescriptor(source)->attach(m_kqFd);
+    if (status == -1) {
+      m_sources.erase(key);
     }
   }
 
-  return 0;
-}
-
-auto KQEventLoop::removeSource(const std::shared_ptr<IEventSource> &source) -> int
-{
-  auto *d = std::any_cast<KEventDescriptor *>(source->getDescriptor());
-
-  d->ev.flags = EV_DELETE;
-  auto status = kevent(m_kqFd, &d->ev, 1, nullptr, 0, nullptr);
-  source->finalize(); // let source finalize before we remove reference
-
-  if (source->getPriority() == IEventSource::Priority::High) {
-    getHighPriorityQueue().remove(source);
-  } else {
-    getNormalPriorityQueue().remove(source);
+  if (replaced != nullptr) {
+    replaced->finalize();
   }
 
   return status;
 }
 
-auto KQEventLoop::removeSource(const std::string &sourceName) -> int
+auto KQEventLoop::removeSource(const std::shared_ptr<IEventSource> &source) -> int
 {
-  bool found = false;
+  std::shared_ptr<IEventSource> removed = nullptr;
   int status = -1;
 
-  getHighPriorityQueue().foreach (
-      [this, &status, &found, &sourceName](const std::shared_ptr<IEventSource> &source) -> void {
-        if (source->getName() == sourceName) {
-          status = removeSource(source);
-          found = true;
-        }
-      });
+  {
+    std::scoped_lock lk(m_sourcesMutex);
+    const auto it = m_sources.find(getSourceKey(source));
 
-  if (found) {
-    return status;
+    if ((it == m_sources.end()) || (it->second != source)) {
+      return -1; // already removed
+    }
+
+    status = getKEventDescriptor(source)->detach();
+    removed = std::move(it->second);
+    m_sources.erase(it);
   }
 
-  getNormalPriorityQueue().foreach (
-      [this, &status, &found, &sourceName](const std::shared_ptr<IEventSource> &source) -> void {
-        if (source->getName() == sourceName) {
-          status = removeSource(source);
-          found = true;
-        }
-      });
+  removed->finalize(); // let source finalize before we remove reference
+
+  return status;
+}
+
+auto KQEventLoop::findSources(const std::string &sourceName)
+    -> std::vector<std::shared_ptr<IEventSource>>
+{
+  std::vector<std::shared_ptr<IEventSource>> sources;
+  std::scoped_lock lk(m_sourcesMutex);
+
+  for (const auto &entry : m_sources) {
+    if (entry.second->getName() == sourceName) {
+      sources.push_back(entry.second);
+    }
+  }
+
+  return sources;
+}
+
+auto KQEventLoop::removeSource(const std::string &sourceName) -> int
+{
+  int status = -1;
+
+  for (const auto &source : findSources(sourceName)) {
+    status = removeSource(source);
+  }
 
   return status;
 }
 
 void KQEventLoop::triggerSource(const std::string &sourceName)
 {
-  getHighPriorityQueue().foreach (
-      [&sourceName](const std::shared_ptr<IEventSource> &source) -> void {
-        if (source->getName() == sourceName) {
-          source->trigger();
-        }
-      });
+  for (const auto &source : findSources(sourceName)) {
+    source->trigger();
+  }
+}
 
-  getNormalPriorityQueue().foreach ([&sourceName](const std::shared_ptr<IEventSource> &source) -> void {
-    if (source->getName() == sourceName) {
-      source->trigger();
-    }
-  });
+void KQEventLoop::clear()
+{
+  // The sources are destroyed outside the lock
+  SourceMap sources;
+  std::scoped_lock lk(m_sourcesMutex);
+
+  for (const auto &entry : m_sources) {
+    getKEventDescriptor(entry.second)->detach();
+  }
+  m_sources.swap(sources);
 }
 
 void KQEventLoop::start()
 {
-  if (isStarted()) {
+  if (m_running.exchange(true)) {
     return;
   }
 
   if (m_ownThread) {
-    std::thread worker(event_worker, this);
+    std::thread worker(&KQEventLoop::run, this);
     worker.join();
   } else {
-    event_worker(this);
+    run();
   }
+
+  m_running = false;
 }
 
 void KQEventLoop::stop()
 {
-  if (isStarted()) {
-    if (m_kqFd > 0) {
-      close(m_kqFd);
-      m_kqFd = -1;
-    }
+  struct kevent event = {};
+  const auto savedErrno = errno;
 
-    if (ownThread()) {
-      std::unique_lock<std::mutex> lk(runThreadMutex());
-      runThreadCond().wait(lk);
-    }
-
-    setStarted(false);
-  }
+  m_stopRequested = true;
+  EV_SET(&event, wakeupIdent, EVFILT_USER, 0, NOTE_TRIGGER, 0, nullptr);
+  kevent(m_kqFd, &event, 1, nullptr, 0, nullptr);
+  errno = savedErrno;
 }
 
 } // namespace bswi::event

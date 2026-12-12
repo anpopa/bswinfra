@@ -13,6 +13,7 @@
 
 #include <map>
 #include <mutex>
+#include <optional>
 #include <string>
 
 #include "IPathEvent.h"
@@ -39,12 +40,16 @@ public:
   auto remWatch(const std::string &path) -> int final;
 
 private:
+  auto getWatchPath(int fd) -> std::optional<std::string>;
+
+private:
   static const size_t m_max_events = 1024;
   struct kevent m_events[m_max_events]{};
   std::mutex m_watchesMutex{};
   std::map<std::string, int> m_watches{};
   unsigned m_flags;
-  KEventDescriptor m_keventDescriptor = {};
+  int m_kqFd = -1; // has the watches, polled by event loop
+  KEventDescriptor m_keventDescriptor;
 };
 
 } // namespace bswi::event

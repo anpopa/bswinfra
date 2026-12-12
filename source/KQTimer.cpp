@@ -17,11 +17,17 @@ namespace bswi::event
 KQTimer::KQTimer(const std::string &name, const std::function<bool()> &callback, Priority priority)
 : ITimer(name, callback, priority)
 {
-  m_keventDescriptor.kq = -1;
-  m_keventDescriptor.fd = reinterpret_cast<uintptr_t>(this);
-  m_keventDescriptor.enable = false;
+  setDispatch([this, callback]() -> bool {
+    const auto status = callback();
 
-  EV_SET(&m_keventDescriptor.ev, m_keventDescriptor.fd, EVFILT_TIMER, 0, 0, 0, nullptr);
+    if (!status) {
+      stop();
+    }
+
+    return status;
+  }); // This is our event source dispatch function
+
+  m_keventDescriptor.setup(reinterpret_cast<uintptr_t>(this), EVFILT_TIMER, EV_CLEAR, 0, false);
   m_descriptor = std::make_any<KEventDescriptor *>(&m_keventDescriptor);
 }
 
@@ -32,46 +38,32 @@ KQTimer::~KQTimer()
 
 auto KQTimer::start(uint64_t usec, bool repeat) -> int
 {
-  int status = 0;
+  // A repeating timer needs an interval, with zero we expire once as soon as possible
+  const unsigned flags = (repeat && (usec > 0)) ? EV_CLEAR : (EV_CLEAR | EV_ONESHOT);
 
-  m_keventDescriptor.ev.data = usec;
-  m_keventDescriptor.ev.fflags = NOTE_USECONDS;
-
-  if (!repeat) {
-    m_keventDescriptor.ev.fflags |= EV_ONESHOT;
+  // If the event loop doesn't have the timer yet, it will start when added
+  if (m_keventDescriptor.arm(flags, NOTE_USECONDS, static_cast<int64_t>(usec)) == -1) {
+    return -1;
   }
 
-  if (m_keventDescriptor.kq != -1) {
-    m_keventDescriptor.ev.flags = EV_ADD | EV_CLEAR;
-    status = kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
-  } else {
-    // We let event loop to start the timer when added
-    m_keventDescriptor.enable = true;
-  }
+  m_armed = true;
 
-  if (status >= 0) {
-    m_armed = true;
-  }
-
-  return status;
+  return 0;
 }
 
 auto KQTimer::stop() -> int
 {
-  int status = 0;
-
   if (!m_armed) {
     return 0;
   }
 
-  if (m_keventDescriptor.kq != -1) {
-    m_keventDescriptor.ev.flags = EV_DELETE;
-    status = kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
+  if (m_keventDescriptor.disarm() == -1) {
+    return -1;
   }
 
   m_armed = false;
 
-  return status;
+  return 0;
 }
 
 } // namespace bswi::event

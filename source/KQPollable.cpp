@@ -26,6 +26,11 @@ auto pollableEventsToKqEvents(unsigned events) -> int
   return keventEvents;
 }
 
+auto pollableEventsToKqFlags(unsigned events) -> unsigned
+{
+  return (events & IPollable::Events::Edge) == IPollable::Events::Edge ? EV_CLEAR : 0U;
+}
+
 KQPollable::KQPollable(const std::string &name,
                        const std::function<bool()> &callback,
                        int fd,
@@ -33,17 +38,11 @@ KQPollable::KQPollable(const std::string &name,
                        Priority priority)
 : IPollable(name, callback, fd, events, priority)
 {
-  m_keventDescriptor.fd = m_fd;
-  m_keventDescriptor.kq = -1;
-  m_keventDescriptor.enable = true;
-
-  EV_SET(&m_keventDescriptor.ev,
-         m_keventDescriptor.fd,
-         pollableEventsToKqEvents(m_events),
-         0,
-         0,
-         0,
-         nullptr);
+  m_keventDescriptor.setup(static_cast<uintptr_t>(m_fd),
+                           pollableEventsToKqEvents(m_events),
+                           pollableEventsToKqFlags(m_events),
+                           0,
+                           true);
 
   m_descriptor = std::make_any<KEventDescriptor *>(&m_keventDescriptor);
 }
@@ -55,17 +54,11 @@ void KQPollable::lateSetup(const std::function<bool()> &callback,
 {
   IPollable::lateSetup(callback, fd, events, priority);
 
-  m_keventDescriptor.fd = m_fd;
-  m_keventDescriptor.kq = -1;
-  m_keventDescriptor.enable = true;
-
-  EV_SET(&m_keventDescriptor.ev,
-         m_keventDescriptor.fd,
-         pollableEventsToKqEvents(m_events),
-         0,
-         0,
-         0,
-         nullptr);
+  m_keventDescriptor.setup(static_cast<uintptr_t>(m_fd),
+                           pollableEventsToKqEvents(m_events),
+                           pollableEventsToKqFlags(m_events),
+                           0,
+                           true);
 
   m_descriptor = &m_keventDescriptor;
 }

@@ -33,7 +33,7 @@ public:
   auto stop() -> int final;
 
 private:
-  KEventDescriptor m_keventDescriptor = {};
+  KEventDescriptor m_keventDescriptor;
 };
 
 } // namespace bswi::event

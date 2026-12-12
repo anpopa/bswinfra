@@ -12,6 +12,7 @@
 #include "KQPathEvent.h"
 #include "Exceptions.h"
 
+#include <cerrno>
 #include <fcntl.h>
 #include <unistd.h>
 
@@ -131,39 +132,34 @@ KQPathEvent::KQPathEvent(
 : IPathEvent(name, callback, flags, priority)
 {
   setDispatch([this, callback]() -> bool {
+    const struct timespec noWait = {};
     bool status = true;
-    int eventCount;
 
-    eventCount = kevent(m_keventDescriptor.fd, nullptr, 0, m_events, m_max_events, nullptr);
-
-    for (int i = 0; i < eventCount && status; i++) {
-      for (auto const &watch : m_watches) {
-        if (watch.second == m_events[i].ident) {
-          status = callback(watch.first, KE2PE(m_events[i].fflags));
+    do {
+      const int eventCount = kevent(m_kqFd, nullptr, 0, m_events, m_max_events, &noWait);
+      if ((eventCount < 0) && (errno != EINTR)) {
+        status = false;
+      } else if (eventCount == 0) {
+        break; // no more events
+      }
+      for (int i = 0; i < eventCount; i++) {
+        const auto path = getWatchPath(static_cast<int>(m_events[i].ident));
+        if (path.has_value()) {
+          status = callback(*path, KE2PE(m_events[i].fflags)) && status;
         }
       }
-    }
+    } while (status);
 
     return status;
   }); // This is our event source dispatch function
 
-  setFinalize([this]() -> void {
-    if (m_keventDescriptor.kq != -1) {
-      m_keventDescriptor.ev.flags = EV_DELETE;
-      kevent(m_keventDescriptor.kq, &m_keventDescriptor.ev, 1, nullptr, 0, nullptr);
-    }
-  });
-
   m_flags = flags;
-  m_keventDescriptor.kq = -1;
-  m_keventDescriptor.enable = true;
 
-  m_keventDescriptor.fd = kqueue();
-  if (m_keventDescriptor.fd < 0) {
+  if ((m_kqFd = kqueue()) < 0) {
     throw bswi::except::CreateDescriptor();
   }
 
-  EV_SET(&m_keventDescriptor.ev, m_keventDescriptor.fd, EVFILT_READ, 0, 0, 0, nullptr);
+  m_keventDescriptor.setup(static_cast<uintptr_t>(m_kqFd), EVFILT_READ, EV_CLEAR, 0, true);
   m_descriptor = std::make_any<KEventDescriptor *>(&m_keventDescriptor);
 }
 
@@ -176,8 +172,8 @@ KQPathEvent::~KQPathEvent()
     }
   }
 
-  if (m_keventDescriptor.fd > 0) {
-    close(m_keventDescriptor.fd);
+  if (m_kqFd > 0) {
+    close(m_kqFd);
   }
 }
 
@@ -200,22 +196,30 @@ auto KQPathEvent::addWatch(const std::string &path, unsigned eventMask) -> int
     return -1;
   }
 
-  EV_SET(&event,
-         fd,
-         EVFILT_VNODE,
-         EV_ADD | EV_CLEAR | EV_ENABLE | EV_EOF,
-         PE2KE(eventMask),
-         0,
-         nullptr);
+  EV_SET(&event, fd, EVFILT_VNODE, EV_ADD | EV_CLEAR, PE2KE(eventMask), 0, nullptr);
 
-  if (kevent(m_keventDescriptor.fd, &event, 1, nullptr, 0, nullptr) < 0) {
+  if (kevent(m_kqFd, &event, 1, nullptr, 0, nullptr) < 0) {
     close(fd);
+    m_watches.erase(path);
     return -1;
   }
 
   m_watches.insert_or_assign(path, fd);
 
   return fd;
+}
+
+auto KQPathEvent::getWatchPath(int fd) -> std::optional<std::string>
+{
+  std::scoped_lock lk(m_watchesMutex);
+
+  for (const auto &watch : m_watches) {
+    if (watch.second == fd) {
+      return watch.first;
+    }
+  }
+
+  return std::nullopt;
 }
 
 auto KQPathEvent::remWatch(const std::string &path) -> int
@@ -229,11 +233,9 @@ auto KQPathEvent::remWatch(const std::string &path) -> int
 
   if (search != m_watches.end()) {
     EV_SET(&event, search->second, EVFILT_VNODE, EV_DELETE, 0, 0, nullptr);
-    if (kevent(m_keventDescriptor.fd, &event, 1, nullptr, 0, nullptr) < 0) {
-      status = -1;
-    }
+    status = kevent(m_kqFd, &event, 1, nullptr, 0, nullptr);
     close(search->second);
-    m_watches.erase(search->first);
+    m_watches.erase(search);
   }
 
   return status;
