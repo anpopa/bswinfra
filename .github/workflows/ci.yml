@@ -1,0 +1,38 @@
+# Builds the library and runs the unit tests for each pull request and each
+# push to master. Require the "unit-tests" check in the branch rules for
+# master to block merging when it fails.
+name: CI
+
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  unit-tests:
+    name: unit-tests
+    runs-on: ubuntu-24.04
+    container: ubuntu:latest
+    timeout-minutes: 30
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get -y install git ca-certificates build-essential cmake pkgconf libgtest-dev
+      - uses: actions/checkout@v7
+      - name: Build
+        run: |
+          cmake -S . -B build -DWITH_TESTS=ON
+          cmake --build build -j"$(nproc)"
+      - name: Run unit tests
+        run: ctest --test-dir build --output-on-failure --timeout 300
